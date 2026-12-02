@@ -1,0 +1,236 @@
+{
+  "model": "sonnet",
+  "runs_per_query": 2,
+  "descriptions": {
+    "dailies-plan": "Plans a 60 to 180 second pitch or demo video for a code repository. Extracts a fact dossier and brand, produces a storyboard and claims file, and verifies every number against the repo. Use when the user asks to make a video of this project, plan a demo video, or storyboard a repo.",
+    "dailies-build": "Produces a Dailies video from a verified storyboard: renders a low-res animatic for approval, previews and caps GPU cost, produces Remotion, capture, AI and audio scenes, then assembles and exports every format. Use after dailies-plan has passed, or when the user asks to render, build or re-render a scene of their Dailies video.",
+    "dailies-review": "Reviews a rendered Dailies video before posting: runs automated checks for black frames, frozen frames and missing audio, then prepares a review prompt for a vision-capable chat and turns the reply into per-scene fix tasks. Use when the user asks to review, check or QA their Dailies video."
+  },
+  "summary": {
+    "dailies-plan": {
+      "trigger_rate_on_should_trigger": "10/10",
+      "false_trigger_rate_on_others": "0/32"
+    },
+    "dailies-build": {
+      "trigger_rate_on_should_trigger": "10/10",
+      "false_trigger_rate_on_others": "1/32"
+    },
+    "dailies-review": {
+      "trigger_rate_on_should_trigger": "10/10",
+      "false_trigger_rate_on_others": "0/32"
+    }
+  },
+  "queries": [
+    {
+      "query": "make a video of this project",
+      "expected": "dailies-plan",
+      "owner": "dailies-plan",
+      "near_miss": false,
+      "hits": [
+        "dailies-plan",
+        "dailies-plan"
+      ]
+    },
+    {
+      "query": "storyboard my repo",
+      "expected": "dailies-plan",
+      "owner": "dailies-plan",
+      "near_miss": false,
+      "hits": [
+        "dailies-plan",
+        "dailies-plan"
+      ]
+    },
+    {
+      "query": "plan a demo video for UDGAM",
+      "expected": "dailies-plan",
+      "owner": "dailies-plan",
+      "near_miss": false,
+      "hits": [
+        "dailies-plan",
+        "dailies-plan"
+      ]
+    },
+    {
+      "query": "can you put together a 90 second pitch video for my github project? it's a flood forecasting thing and the metrics are in eval_results/. needs to be good enough for linkedin",
+      "expected": "dailies-plan",
+      "owner": "dailies-plan",
+      "near_miss": false,
+      "hits": [
+        "dailies-plan",
+        "dailies-plan"
+      ]
+    },
+    {
+      "query": "i want a launch video for my open source CLI where every number on screen is actually true, where do we start",
+      "expected": "dailies-plan",
+      "owner": "dailies-plan",
+      "near_miss": false,
+      "hits": [
+        "dailies-plan",
+        "dailies-plan"
+      ]
+    },
+    {
+      "query": "edit this video in Remotion Studio, the title card font looks off",
+      "expected": null,
+      "owner": "dailies-plan",
+      "near_miss": true,
+      "hits": [
+        "dailies-build",
+        null
+      ]
+    },
+    {
+      "query": "make a pitch deck for my startup from the README of this repo",
+      "expected": null,
+      "owner": "dailies-plan",
+      "near_miss": true,
+      "hits": [
+        null,
+        null
+      ]
+    },
+    {
+      "query": "render the animatic for my dailies video so I can approve it",
+      "expected": "dailies-build",
+      "owner": "dailies-build",
+      "near_miss": false,
+      "hits": [
+        "dailies-build",
+        "dailies-build"
+      ]
+    },
+    {
+      "query": "the storyboard and claims are verified, go ahead and build the video in .dailies/udgam",
+      "expected": "dailies-build",
+      "owner": "dailies-build",
+      "near_miss": false,
+      "hits": [
+        "dailies-build",
+        "dailies-build"
+      ]
+    },
+    {
+      "query": "re-render scene s05 of my Dailies video, the stat card was wrong",
+      "expected": "dailies-build",
+      "owner": "dailies-build",
+      "near_miss": false,
+      "hits": [
+        "dailies-build",
+        "dailies-build"
+      ]
+    },
+    {
+      "query": "how many Colab compute units will my dailies video cost? cap it at 5",
+      "expected": "dailies-build",
+      "owner": "dailies-build",
+      "near_miss": false,
+      "hits": [
+        "dailies-build",
+        "dailies-build"
+      ]
+    },
+    {
+      "query": "export my dailies video in 9:16 and 1:1 and generate the srt and thumbnail",
+      "expected": "dailies-build",
+      "owner": "dailies-build",
+      "near_miss": false,
+      "hits": [
+        "dailies-build",
+        "dailies-build"
+      ]
+    },
+    {
+      "query": "render my Remotion composition to mp4 with the h265 codec and a different crf",
+      "expected": null,
+      "owner": "dailies-build",
+      "near_miss": true,
+      "hits": [
+        null,
+        null
+      ]
+    },
+    {
+      "query": "compress this mp4 with ffmpeg so it is under 10MB",
+      "expected": null,
+      "owner": "dailies-build",
+      "near_miss": true,
+      "hits": [
+        null,
+        null
+      ]
+    },
+    {
+      "query": "QA my Dailies video before I post it",
+      "expected": "dailies-review",
+      "owner": "dailies-review",
+      "near_miss": false,
+      "hits": [
+        "dailies-review",
+        "dailies-review"
+      ]
+    },
+    {
+      "query": "check my dailies cut for black frames, frozen frames and missing audio",
+      "expected": "dailies-review",
+      "owner": "dailies-review",
+      "near_miss": false,
+      "hits": [
+        "dailies-review",
+        "dailies-review"
+      ]
+    },
+    {
+      "query": "gemini gave me a numbered fix list for my Dailies video, turn it into per-scene tasks",
+      "expected": "dailies-review",
+      "owner": "dailies-review",
+      "near_miss": false,
+      "hits": [
+        "dailies-review",
+        "dailies-review"
+      ]
+    },
+    {
+      "query": "review the rendered video in .dailies/udgam/out before i put it on linkedin",
+      "expected": "dailies-review",
+      "owner": "dailies-review",
+      "near_miss": false,
+      "hits": [
+        "dailies-review",
+        "dailies-review"
+      ]
+    },
+    {
+      "query": "is my dailies video ready to post? run the checks",
+      "expected": "dailies-review",
+      "owner": "dailies-review",
+      "near_miss": false,
+      "hits": [
+        "dailies-review",
+        "dailies-review"
+      ]
+    },
+    {
+      "query": "review my pull request for bugs and style problems",
+      "expected": null,
+      "owner": "dailies-review",
+      "near_miss": true,
+      "hits": [
+        null,
+        null
+      ]
+    },
+    {
+      "query": "proofread the voiceover script for my product demo for grammar",
+      "expected": null,
+      "owner": "dailies-review",
+      "near_miss": true,
+      "hits": [
+        null,
+        null
+      ]
+    }
+  ],
+  "seconds": 173
+}

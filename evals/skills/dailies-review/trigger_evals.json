@@ -1,0 +1,37 @@
+[
+ {
+  "query": "QA my Dailies video before I post it",
+  "should_trigger": true
+ },
+ {
+  "query": "check my dailies cut for black frames, frozen frames and missing audio",
+  "should_trigger": true
+ },
+ {
+  "query": "gemini gave me a numbered fix list for my Dailies video, turn it into per-scene tasks",
+  "should_trigger": true
+ },
+ {
+  "query": "review the rendered video in .dailies/udgam/out before i put it on linkedin",
+  "should_trigger": true
+ },
+ {
+  "query": "is my dailies video ready to post? run the checks",
+  "should_trigger": true
+ },
+ {
+  "query": "review my pull request for bugs and style problems",
+  "should_trigger": false,
+  "near_miss": true
+ },
+ {
+  "query": "proofread the voiceover script for my product demo for grammar",
+  "should_trigger": false,
+  "near_miss": true
+ },
+ {
+  "query": "watch this screen recording and tell me where my demo drags",
+  "should_trigger": false,
+  "near_miss": true
+ }
+]

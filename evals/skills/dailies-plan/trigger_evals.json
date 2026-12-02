@@ -1,0 +1,42 @@
+[
+ {
+  "query": "make a video of this project",
+  "should_trigger": true
+ },
+ {
+  "query": "storyboard my repo",
+  "should_trigger": true
+ },
+ {
+  "query": "plan a demo video for UDGAM",
+  "should_trigger": true
+ },
+ {
+  "query": "can you put together a 90 second pitch video for my github project? it's a flood forecasting thing and the metrics are in eval_results/. needs to be good enough for linkedin",
+  "should_trigger": true
+ },
+ {
+  "query": "i want a launch video for my open source CLI where every number on screen is actually true, where do we start",
+  "should_trigger": true
+ },
+ {
+  "query": "edit this video in Remotion Studio, the title card font looks off",
+  "should_trigger": false,
+  "near_miss": true
+ },
+ {
+  "query": "make a pitch deck for my startup from the README of this repo",
+  "should_trigger": false,
+  "near_miss": true
+ },
+ {
+  "query": "write a youtube tutorial script about how to use React hooks",
+  "should_trigger": false,
+  "near_miss": true
+ },
+ {
+  "query": "my Remotion Studio preview is blank, can you debug the composition",
+  "should_trigger": false,
+  "near_miss": true
+ }
+]

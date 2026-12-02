@@ -1,0 +1,37 @@
+[
+ {
+  "query": "render the animatic for my dailies video so I can approve it",
+  "should_trigger": true
+ },
+ {
+  "query": "the storyboard and claims are verified, go ahead and build the video in .dailies/udgam",
+  "should_trigger": true
+ },
+ {
+  "query": "re-render scene s05 of my Dailies video, the stat card was wrong",
+  "should_trigger": true
+ },
+ {
+  "query": "how many Colab compute units will my dailies video cost? cap it at 5",
+  "should_trigger": true
+ },
+ {
+  "query": "export my dailies video in 9:16 and 1:1 and generate the srt and thumbnail",
+  "should_trigger": true
+ },
+ {
+  "query": "render my Remotion composition to mp4 with the h265 codec and a different crf",
+  "should_trigger": false,
+  "near_miss": true
+ },
+ {
+  "query": "compress this mp4 with ffmpeg so it is under 10MB",
+  "should_trigger": false,
+  "near_miss": true
+ },
+ {
+  "query": "open Remotion Studio and nudge the subtitle position in my existing explainer video",
+  "should_trigger": false,
+  "near_miss": true
+ }
+]
