@@ -1,0 +1,15 @@
+{
+  "checked_on": "2026-03",
+  "note": "Default assumptions, not quotes. Re-check the Colab Resources panel and the Flow credit page before spending. Override with: estimate.py --rates my_rates.json",
+  "colab": {
+    "units_per_hour": { "T4": 1.19, "L4": 1.71, "A100": 5.40, "G4": 8.71 },
+    "gpu_minutes_per_shot": 6,
+    "model_download_minutes": 15
+  },
+  "flow": {
+    "flow_credits_per_shot": 20
+  },
+  "claude": {
+    "scenes_per_session": 12
+  }
+}
