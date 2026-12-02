@@ -50,10 +50,23 @@ def format_finding(level: str, f: dict) -> str:
     return line
 
 
-def _json_default(o: Any) -> Any:
+_DEC_OPEN, _DEC_CLOSE = "@@DAILIES-DEC<", ">DAILIES-DEC@@"
+
+
+def _mark_decimals(o: Any) -> Any:
     if isinstance(o, Decimal):
-        return int(o) if o == o.to_integral_value() else float(o)
-    raise TypeError(f"not serialisable: {type(o).__name__}")
+        return f"{_DEC_OPEN}{format(o, 'f')}{_DEC_CLOSE}"
+    if isinstance(o, dict):
+        return {k: _mark_decimals(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_mark_decimals(v) for v in o]
+    return o
+
+
+def dumps_json(data: Any, indent: int | None = 2) -> str:
+    """json.dumps that writes Decimal values as exact JSON numbers."""
+    text = json.dumps(_mark_decimals(data), indent=indent, ensure_ascii=False)
+    return re.sub(r'"@@DAILIES-DEC<(.*?)>DAILIES-DEC@@"', r"\1", text)
 
 
 def emit_report(ok: bool, errors: list, warnings: list, as_json: bool, extra: dict | None = None,
@@ -63,7 +76,7 @@ def emit_report(ok: bool, errors: list, warnings: list, as_json: bool, extra: di
         body = {"ok": ok, "errors": errors, "warnings": warnings}
         if extra:
             body.update(extra)
-        print(json.dumps(body, indent=2, default=_json_default), file=stream)
+        print(dumps_json(body), file=stream)
         return
     for e in errors:
         print(format_finding("ERROR", e), file=stream)
@@ -115,7 +128,7 @@ def write_json_atomic(path: str | Path, data: Any) -> None:
     p = Path(path)
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2, default=_json_default, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.write_text(dumps_json(data) + chr(10), encoding="utf-8")
     tmp.replace(p)
 
 
