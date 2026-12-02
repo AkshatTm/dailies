@@ -1,0 +1,12 @@
+{
+  "name": "dailies",
+  "owner": { "name": "Akshat Tomar" },
+  "plugins": [
+    {
+      "name": "dailies",
+      "source": "./",
+      "description": "Turn a code repo into a verified pitch/demo video. Every on-screen number is checked against the code before rendering.",
+      "version": "0.1.0"
+    }
+  ]
+}

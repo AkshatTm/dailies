@@ -1,0 +1,10 @@
+{
+  "name": "dailies",
+  "version": "0.1.0",
+  "description": "Turn a code repo into a verified pitch/demo video. Every on-screen number is checked against the code before rendering.",
+  "author": { "name": "Akshat Tomar", "url": "https://github.com/AkshatTm" },
+  "homepage": "https://github.com/AkshatTm/dailies",
+  "repository": "https://github.com/AkshatTm/dailies",
+  "license": "MIT",
+  "keywords": ["video", "remotion", "demo", "pitch", "evidence"]
+}
