@@ -122,6 +122,15 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
             err(cl_file, f"/claims/{i}/source/path", "claim-path", f"{c['id']}: {e.message}",
                 "cite a repo-relative file that is not a secret")
 
+    for i, c in enumerate(claims):  # a very wide range proves almost nothing
+        m = c["match"]
+        v = C.to_decimal(c["value"])
+        if m["kind"] == "range" and v is not None and C.to_decimal(m["max"]) - C.to_decimal(m["min"]) > abs(v) * 2:
+            warnings.append(C.finding(cl_file, f"/claims/{i}/match", "loose-match",
+                                      f"{c['id']}: range {C.fmt_num(C.to_decimal(m['min']))}..{C.fmt_num(C.to_decimal(m['max']))} "
+                                      f"is much wider than the value, so it proves little",
+                                      "prefer exact or rounded, or tighten min/max"))
+
     # ---- rule 3: durations
     total = sum((C.to_decimal(s["duration_s"]) for s in scenes), Decimal(0))
     if abs(total - duration) > Decimal("0.5"):

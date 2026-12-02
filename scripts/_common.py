@@ -11,6 +11,7 @@ import fnmatch
 import json
 import re
 import sys
+import unicodedata
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation, localcontext
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any, Iterable
@@ -168,7 +169,7 @@ def is_secret_name(name: str) -> bool:
 
 def is_secret_relpath(rel: str | Path) -> bool:
     """True if any path component is a secret-like name or the path is under ``.git``."""
-    parts = [p for p in re.split(r"[\\/]", str(rel)) if p]
+    parts = [p.rstrip(". ") for p in re.split(r"[\\/]", str(rel)) if p.rstrip(". ")]  # Windows ignores trailing dots
     return any(p.lower() == ".git" or is_secret_name(p) for p in parts)
 
 
@@ -182,6 +183,8 @@ def lexical_path_problem(rel: Any) -> str | None:
         return "absolute paths are not allowed"
     if re.match(r"^[A-Za-z]:", rel):
         return "drive-letter paths are not allowed"
+    if ":" in rel:
+        return "':' is not allowed (drive letters and alternate data streams)"
     if ".." in re.split(r"[\\/]", rel):
         return "'..' is not allowed"
     return None
@@ -330,6 +333,11 @@ def find_numbers(text: str) -> list[Decimal]:
     if not isinstance(text, str):
         return []
     out: list[Decimal] = []
+    for ch in text:  # vulgar fractions and superscripts such as 1/2 or a squared sign are numbers too
+        if ord(ch) > 127 and unicodedata.category(ch) == "No":
+            num = unicodedata.numeric(ch, None)
+            if num is not None:
+                out.append(Decimal(str(num)))
     words = [(m.start(), m.group(0), m.group(0).lower()) for m in _TOKEN.finditer(text)]
     i = 0
     while i < len(words):

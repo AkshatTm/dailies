@@ -1,0 +1,8 @@
+:root {
+  --background: 222 47% 11%;
+  --foreground: 210 40% 98%;
+  --primary: 217 91% 60%;
+  --muted: 215 16% 47%;
+  --radius: 0.75rem;
+}
+body { font-family: "Merriweather", serif; }

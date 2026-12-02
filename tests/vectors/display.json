@@ -1,0 +1,17 @@
+[
+  {"name": "plain int", "value": 38, "display": null, "text": "38", "number": "38"},
+  {"name": "percent scale", "value": 0.942, "display": {"scale": 100, "decimals": 1, "suffix": "%"}, "text": "94.2%", "number": "94.2"},
+  {"name": "suffix with space", "value": 112, "display": {"suffix": " ms"}, "text": "112 ms", "number": "112"},
+  {"name": "prefix", "value": 5, "display": {"prefix": "$"}, "text": "$5", "number": "5"},
+  {"name": "decimals pad", "value": 38, "display": {"decimals": 2}, "text": "38.00", "number": "38"},
+  {"name": "half up positive", "value": 0.945, "display": {"decimals": 2}, "text": "0.95", "number": "0.95"},
+  {"name": "half up at 1.005", "value": 1.005, "display": {"decimals": 2}, "text": "1.01", "number": "1.01"},
+  {"name": "half up 2.5", "value": 2.5, "display": {"decimals": 0}, "text": "3", "number": "3"},
+  {"name": "just below half", "value": 0.9449, "display": {"decimals": 2}, "text": "0.94", "number": "0.94"},
+  {"name": "scale down", "value": 1500000, "display": {"scale": 0.000001, "decimals": 1, "suffix": "M"}, "text": "1.5M", "number": "1.5"},
+  {"name": "negative half away from zero", "value": -3.5, "display": {"decimals": 0}, "text": "-4", "number": "-4"},
+  {"name": "zero", "value": 0, "display": {"decimals": 1}, "text": "0.0", "number": "0"},
+  {"name": "exponent input", "value": 1e-7, "display": {"decimals": 8}, "text": "0.00000010", "number": "0.0000001"},
+  {"name": "string value", "value": "v2.3", "display": {"prefix": "release "}, "text": "release v2.3", "number": null},
+  {"name": "fractional scale", "value": 7, "display": {"scale": 0.5, "decimals": 1}, "text": "3.5", "number": "3.5"}
+]
