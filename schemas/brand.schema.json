@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AkshatTm/dailies/schemas/brand.schema.json",
+  "title": "Dailies brand.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "colors", "fonts", "radius", "logo", "sources"],
+  "properties": {
+    "version": { "const": "1" },
+    "colors": {
+      "type": "object", "additionalProperties": false,
+      "required": ["bg", "fg", "accent", "muted"],
+      "properties": {
+        "bg": { "$ref": "#/$defs/hex" }, "fg": { "$ref": "#/$defs/hex" },
+        "accent": { "$ref": "#/$defs/hex" }, "muted": { "$ref": "#/$defs/hex" }
+      }
+    },
+    "fonts": {
+      "type": "object", "additionalProperties": false,
+      "required": ["heading", "body", "mono"],
+      "properties": {
+        "heading": { "type": "string", "minLength": 1 },
+        "body": { "type": "string", "minLength": 1 },
+        "mono": { "type": "string", "minLength": 1 }
+      }
+    },
+    "radius": { "type": "number", "minimum": 0, "maximum": 48 },
+    "logo": { "type": ["string", "null"] },
+    "sources": {
+      "type": "object", "additionalProperties": false,
+      "required": ["colors", "fonts", "radius", "logo"],
+      "properties": {
+        "colors": {
+          "type": "object", "additionalProperties": false,
+          "required": ["bg", "fg", "accent", "muted"],
+          "properties": { "bg": { "type": "string" }, "fg": { "type": "string" }, "accent": { "type": "string" }, "muted": { "type": "string" } }
+        },
+        "fonts": {
+          "type": "object", "additionalProperties": false,
+          "required": ["heading", "body", "mono"],
+          "properties": { "heading": { "type": "string" }, "body": { "type": "string" }, "mono": { "type": "string" } }
+        },
+        "radius": { "type": "string" },
+        "logo": { "type": "string" }
+      }
+    }
+  },
+  "$defs": { "hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" } }
+}

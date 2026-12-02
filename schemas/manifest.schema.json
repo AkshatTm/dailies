@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AkshatTm/dailies/schemas/manifest.schema.json",
+  "title": "Dailies manifest.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "storyboard_sha256", "scenes", "totals"],
+  "properties": {
+    "version": { "const": "1" },
+    "storyboard_sha256": { "type": "string", "minLength": 1 },
+    "scenes": {
+      "type": "object",
+      "propertyNames": { "pattern": "^s[0-9]{2,3}$" },
+      "additionalProperties": { "$ref": "#/$defs/scene" }
+    },
+    "totals": {
+      "type": "object", "additionalProperties": false,
+      "required": ["cu", "flow_credits"],
+      "properties": { "cu": { "type": "number", "minimum": 0 }, "flow_credits": { "type": "number", "minimum": 0 } }
+    }
+  },
+  "$defs": {
+    "scene": {
+      "type": "object", "additionalProperties": false,
+      "required": ["status", "engine", "seed", "model", "output", "cost", "attempts", "error", "updated_at"],
+      "properties": {
+        "status": { "enum": ["planned", "rendering", "done", "failed"] },
+        "engine": { "enum": ["remotion", "capture", "colab", "flow", "none"] },
+        "seed": { "type": ["integer", "null"] },
+        "model": { "type": ["string", "null"] },
+        "output": { "type": ["string", "null"] },
+        "cost": {
+          "type": "object", "additionalProperties": false,
+          "required": ["cu", "flow_credits"],
+          "properties": { "cu": { "type": "number", "minimum": 0 }, "flow_credits": { "type": "number", "minimum": 0 } }
+        },
+        "attempts": { "type": "integer", "minimum": 0 },
+        "error": { "type": ["string", "null"] },
+        "updated_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" }
+      }
+    }
+  }
+}

@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/AkshatTm/dailies/schemas/storyboard.schema.json",
+  "title": "Dailies storyboard.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "project", "duration_s", "formats", "style", "voiceover", "end_card", "scenes"],
+  "properties": {
+    "version": { "const": "1" },
+    "project": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "duration_s": { "type": "number", "minimum": 60, "maximum": 180 },
+    "fps": { "type": "integer", "minimum": 1, "default": 30 },
+    "formats": {
+      "type": "array", "minItems": 1, "uniqueItems": true,
+      "items": { "enum": ["16:9", "1:1", "4:5", "9:16"] }
+    },
+    "style": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mood", "brand"],
+      "properties": { "mood": { "type": "string" }, "brand": { "type": "string" } }
+    },
+    "voiceover": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode"],
+      "properties": { "mode": { "enum": ["own", "tts", "none"] }, "voice": { "type": "string" } }
+    },
+    "music": {
+      "type": "object", "additionalProperties": false,
+      "required": ["mode"],
+      "properties": { "mode": { "enum": ["none", "library", "generated"] }, "path": { "type": "string" } },
+      "default": { "mode": "none" }
+    },
+    "end_card": {
+      "type": "object", "additionalProperties": false,
+      "required": ["repo_url", "team", "cta"],
+      "properties": {
+        "repo_url": { "type": "string" },
+        "team": { "type": "array", "items": { "type": "string" } },
+        "cta": { "type": "string" }
+      }
+    },
+    "scenes": { "type": "array", "minItems": 3, "maxItems": 40, "items": { "$ref": "#/$defs/scene" } }
+  },
+  "$defs": {
+    "scene": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "beat", "duration_s", "source", "claims", "transition_out"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^s[0-9]{2,3}$" },
+        "beat": { "type": "string", "maxLength": 120 },
+        "duration_s": { "type": "number", "minimum": 1, "maximum": 20 },
+        "source": { "enum": ["remotion", "capture", "ai", "title"] },
+        "component": { "type": "string" },
+        "props": { "type": "object" },
+        "capture": {
+          "type": "object", "additionalProperties": false,
+          "required": ["tool", "url", "actions"],
+          "properties": {
+            "tool": { "enum": ["ultrademo", "playwright-recording"] },
+            "url": { "type": "string" },
+            "actions": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "ai": {
+          "type": "object", "additionalProperties": false,
+          "required": ["engine", "prompt", "keyframe_from"],
+          "properties": {
+            "engine": { "enum": ["colab", "flow", "none"] },
+            "prompt": { "type": "string" },
+            "keyframe_from": { "type": ["string", "null"], "pattern": "^s[0-9]{2,3}$" },
+            "seed": { "type": "integer" },
+            "model_credit": { "type": "string" }
+          }
+        },
+        "title": {
+          "type": "object", "additionalProperties": false,
+          "required": ["text", "style"],
+          "properties": { "text": { "type": "string" }, "style": { "type": "string" } }
+        },
+        "vo": { "type": "string" },
+        "claims": { "type": "array", "items": { "type": "string", "pattern": "^c[0-9]{2,3}$" } },
+        "exempt_numbers": {
+          "type": "array",
+          "items": {
+            "type": "object", "additionalProperties": false,
+            "required": ["value", "reason"],
+            "properties": { "value": { "type": ["number", "string"] }, "reason": { "type": "string" } }
+          }
+        },
+        "transition_out": {
+          "type": "object", "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": { "enum": ["cut", "match-cut", "zoom-into", "whip-pan", "wipe", "fade"] },
+            "to": { "type": "string", "pattern": "^s[0-9]{2,3}$" },
+            "target": { "type": "string" }
+          }
+        }
+      },
+      "allOf": [
+        { "if": { "properties": { "source": { "const": "remotion" } } }, "then": { "required": ["component", "props"] } },
+        { "if": { "properties": { "source": { "const": "capture" } } }, "then": { "required": ["capture"] } },
+        { "if": { "properties": { "source": { "const": "ai" } } }, "then": { "required": ["ai"] } },
+        { "if": { "properties": { "source": { "const": "title" } } }, "then": { "required": ["title"] } }
+      ]
+    }
+  }
+}

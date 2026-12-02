@@ -1,0 +1,136 @@
+{
+  "version": "1",
+  "storyboard_sha256": "3fbdfbbe3a1c87b49ef2c42c22ddb87e51b3a7bff2966ff1462c695b6869c8e2",
+  "scenes": {
+    "s01": {
+      "status": "planned",
+      "engine": "remotion",
+      "seed": null,
+      "model": null,
+      "output": null,
+      "cost": {
+        "cu": 0,
+        "flow_credits": 0
+      },
+      "attempts": 0,
+      "error": null,
+      "updated_at": "2026-12-02T00:00:00Z"
+    },
+    "s02": {
+      "status": "planned",
+      "engine": "remotion",
+      "seed": null,
+      "model": null,
+      "output": null,
+      "cost": {
+        "cu": 0,
+        "flow_credits": 0
+      },
+      "attempts": 0,
+      "error": null,
+      "updated_at": "2026-12-02T00:00:00Z"
+    },
+    "s03": {
+      "status": "planned",
+      "engine": "remotion",
+      "seed": null,
+      "model": null,
+      "output": null,
+      "cost": {
+        "cu": 0,
+        "flow_credits": 0
+      },
+      "attempts": 0,
+      "error": null,
+      "updated_at": "2026-12-02T00:00:00Z"
+    },
+    "s04": {
+      "status": "planned",
+      "engine": "capture",
+      "seed": null,
+      "model": null,
+      "output": null,
+      "cost": {
+        "cu": 0,
+        "flow_credits": 0
+      },
+      "attempts": 0,
+      "error": null,
+      "updated_at": "2026-12-02T00:00:00Z"
+    },
+    "s05": {
+      "status": "planned",
+      "engine": "none",
+      "seed": null,
+      "model": null,
+      "output": null,
+      "cost": {
+        "cu": 0,
+        "flow_credits": 0
+      },
+      "attempts": 0,
+      "error": null,
+      "updated_at": "2026-12-02T00:00:00Z"
+    },
+    "s06": {
+      "status": "planned",
+      "engine": "remotion",
+      "seed": null,
+      "model": null,
+      "output": null,
+      "cost": {
+        "cu": 0,
+        "flow_credits": 0
+      },
+      "attempts": 0,
+      "error": null,
+      "updated_at": "2026-12-02T00:00:00Z"
+    },
+    "s07": {
+      "status": "planned",
+      "engine": "remotion",
+      "seed": null,
+      "model": null,
+      "output": null,
+      "cost": {
+        "cu": 0,
+        "flow_credits": 0
+      },
+      "attempts": 0,
+      "error": null,
+      "updated_at": "2026-12-02T00:00:00Z"
+    },
+    "s08": {
+      "status": "planned",
+      "engine": "remotion",
+      "seed": null,
+      "model": null,
+      "output": null,
+      "cost": {
+        "cu": 0,
+        "flow_credits": 0
+      },
+      "attempts": 0,
+      "error": null,
+      "updated_at": "2026-12-02T00:00:00Z"
+    },
+    "s09": {
+      "status": "planned",
+      "engine": "remotion",
+      "seed": null,
+      "model": null,
+      "output": null,
+      "cost": {
+        "cu": 0,
+        "flow_credits": 0
+      },
+      "attempts": 0,
+      "error": null,
+      "updated_at": "2026-12-02T00:00:00Z"
+    }
+  },
+  "totals": {
+    "cu": 0,
+    "flow_credits": 0
+  }
+}
