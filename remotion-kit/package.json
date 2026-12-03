@@ -1,0 +1,27 @@
+{
+  "name": "dailies-remotion-kit",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test:format": "tsc -p tsconfig.test.json && node .test-dist/test/format.test.js",
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts"
+  },
+  "dependencies": {
+    "@remotion/captions": "4.0.548",
+    "@remotion/cli": "4.0.548",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "4.0.548",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^18.3",
+    "@types/react-dom": "^18.3",
+    "typescript": "~5.9"
+  }
+}

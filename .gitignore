@@ -8,3 +8,5 @@ node_modules/
 .dailies/*/shots/inbox/
 *.log
 .env*
+.test-dist/
+out/
