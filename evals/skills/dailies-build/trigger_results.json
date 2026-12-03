@@ -1,0 +1,182 @@
+{
+  "round1": {
+    "model": "sonnet",
+    "runs_per_query": 2,
+    "description": "Produces a Dailies video from a verified storyboard: renders a low-res animatic for approval, previews and caps GPU cost, produces Remotion, capture, AI and audio scenes, then assembles and exports every format. Use after dailies-plan has passed, or when the user asks to render, build or re-render a scene of their Dailies video.",
+    "summary": {
+      "trigger_rate_on_should_trigger": "10/10",
+      "false_trigger_rate_on_others": "1/32"
+    },
+    "queries": [
+      {
+        "query": "render the animatic for my dailies video so I can approve it",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "the storyboard and claims are verified, go ahead and build the video in .dailies/udgam",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "re-render scene s05 of my Dailies video, the stat card was wrong",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "how many Colab compute units will my dailies video cost? cap it at 5",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "export my dailies video in 9:16 and 1:1 and generate the srt and thumbnail",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "render my Remotion composition to mp4 with the h265 codec and a different crf",
+        "expected": null,
+        "owner": "dailies-build",
+        "near_miss": true,
+        "hits": [
+          null,
+          null
+        ]
+      },
+      {
+        "query": "compress this mp4 with ffmpeg so it is under 10MB",
+        "expected": null,
+        "owner": "dailies-build",
+        "near_miss": true,
+        "hits": [
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "round2": {
+    "model": "sonnet",
+    "runs_per_query": 3,
+    "description": "Produces a Dailies video from a verified storyboard: renders a low-res animatic for approval, previews and caps GPU cost, produces Remotion, capture, AI and audio scenes, then assembles and exports every format. Use after dailies-plan has passed, or when the user asks to render, build or re-render a scene of their Dailies video. Not for general Remotion editing, ffmpeg work or video files outside a Dailies workspace.",
+    "summary": {
+      "trigger_rate_on_should_trigger": "15/15",
+      "false_trigger_rate_on_others": "0/60"
+    },
+    "queries": [
+      {
+        "query": "render the animatic for my dailies video so I can approve it",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "the storyboard and claims are verified, go ahead and build the video in .dailies/udgam",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "re-render scene s05 of my Dailies video, the stat card was wrong",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "how many Colab compute units will my dailies video cost? cap it at 5",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "export my dailies video in 9:16 and 1:1 and generate the srt and thumbnail",
+        "expected": "dailies-build",
+        "owner": "dailies-build",
+        "near_miss": false,
+        "hits": [
+          "dailies-build",
+          "dailies-build",
+          "dailies-build"
+        ]
+      },
+      {
+        "query": "render my Remotion composition to mp4 with the h265 codec and a different crf",
+        "expected": null,
+        "owner": "dailies-build",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "query": "compress this mp4 with ffmpeg so it is under 10MB",
+        "expected": null,
+        "owner": "dailies-build",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "query": "open Remotion Studio and nudge the subtitle position in my existing explainer video",
+        "expected": null,
+        "owner": "dailies-build",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  }
+}

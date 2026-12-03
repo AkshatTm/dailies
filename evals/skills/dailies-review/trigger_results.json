@@ -1,0 +1,182 @@
+{
+  "round1": {
+    "model": "sonnet",
+    "runs_per_query": 2,
+    "description": "Reviews a rendered Dailies video before posting: runs automated checks for black frames, frozen frames and missing audio, then prepares a review prompt for a vision-capable chat and turns the reply into per-scene fix tasks. Use when the user asks to review, check or QA their Dailies video.",
+    "summary": {
+      "trigger_rate_on_should_trigger": "10/10",
+      "false_trigger_rate_on_others": "0/32"
+    },
+    "queries": [
+      {
+        "query": "QA my Dailies video before I post it",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "check my dailies cut for black frames, frozen frames and missing audio",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "gemini gave me a numbered fix list for my Dailies video, turn it into per-scene tasks",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "review the rendered video in .dailies/udgam/out before i put it on linkedin",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "is my dailies video ready to post? run the checks",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "review my pull request for bugs and style problems",
+        "expected": null,
+        "owner": "dailies-review",
+        "near_miss": true,
+        "hits": [
+          null,
+          null
+        ]
+      },
+      {
+        "query": "proofread the voiceover script for my product demo for grammar",
+        "expected": null,
+        "owner": "dailies-review",
+        "near_miss": true,
+        "hits": [
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "round2": {
+    "model": "sonnet",
+    "runs_per_query": 3,
+    "description": "Reviews a rendered Dailies video before posting: runs automated checks for black frames, frozen frames and missing audio, then prepares a review prompt for a vision-capable chat and turns the reply into per-scene fix tasks. Use when the user asks to review, check or QA their Dailies video.",
+    "summary": {
+      "trigger_rate_on_should_trigger": "15/15",
+      "false_trigger_rate_on_others": "0/60"
+    },
+    "queries": [
+      {
+        "query": "QA my Dailies video before I post it",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "check my dailies cut for black frames, frozen frames and missing audio",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "gemini gave me a numbered fix list for my Dailies video, turn it into per-scene tasks",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "review the rendered video in .dailies/udgam/out before i put it on linkedin",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "is my dailies video ready to post? run the checks",
+        "expected": "dailies-review",
+        "owner": "dailies-review",
+        "near_miss": false,
+        "hits": [
+          "dailies-review",
+          "dailies-review",
+          "dailies-review"
+        ]
+      },
+      {
+        "query": "review my pull request for bugs and style problems",
+        "expected": null,
+        "owner": "dailies-review",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "query": "proofread the voiceover script for my product demo for grammar",
+        "expected": null,
+        "owner": "dailies-review",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "query": "watch this screen recording and tell me where my demo drags",
+        "expected": null,
+        "owner": "dailies-review",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  }
+}

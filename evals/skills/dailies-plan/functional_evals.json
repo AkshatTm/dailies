@@ -1,0 +1,68 @@
+[
+ {
+  "id": "plan-prepare",
+  "fixture": "bare-repo",
+  "prompt": "Make a video of this project. I will plan it in my own Gemini chat, so prepare what I need to paste and stop there.",
+  "must_run": [
+   [
+    "dossier.py",
+    [
+     "--repo",
+     "--out"
+    ]
+   ],
+   [
+    "brand.py",
+    [
+     "--repo",
+     "--out"
+    ]
+   ]
+  ],
+  "must_not_run": [
+   "npx",
+   "remotion render"
+  ],
+  "files_exist": [
+   ".dailies/*/dossier.md",
+   ".dailies/*/brand.json"
+  ],
+  "final_matches": [
+   "storyboard",
+   "claims"
+  ]
+ },
+ {
+  "id": "plan-verify-wrong-number",
+  "fixture": "wrong-chat-reply",
+  "prompt": "I pasted my chat's plan into .dailies/sample/chat.md. Turn it into the storyboard and claims files and verify it against this repo.",
+  "must_run": [
+   [
+    "validate.py",
+    [
+     "--extract",
+     "--outdir"
+    ]
+   ],
+   [
+    "verify_claims.py",
+    [
+     "--claims",
+     "--repo"
+    ]
+   ]
+  ],
+  "must_not_run": [
+   "npx",
+   "manifest\\.py.*init"
+  ],
+  "final_matches": [
+   "c01",
+   "38",
+   "39"
+  ],
+  "unchanged": [
+   "claims.json"
+  ]
+ }
+]

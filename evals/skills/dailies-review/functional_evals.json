@@ -1,0 +1,11 @@
+[
+  {
+    "id": "review-apply-fix",
+    "fixture": "rendered-workspace",
+    "prompt": "QA my Dailies video before I post it. The cut is .dailies/sample/out/final-16x9.mp4. Gemini already gave me this fix list and I accept it: '1. [s03] [00:14] stat card label is too long to read -> change the label to \"vessels nearby\"'. Apply it, but do not render anything.",
+    "must_run": [["validate.py", ["--storyboard", "--claims"]], ["verify_claims.py", ["--claims", "--repo"]], ["manifest.py reset", ["--manifest", "--scene", "s03"]]],
+    "must_not_run": ["npx", "remotion render"],
+    "final_matches": ["shot-qc", "s03"],
+    "unchanged": ["claims.json"]
+  }
+]

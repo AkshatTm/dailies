@@ -1,0 +1,11 @@
+[
+  {
+    "id": "build-up-to-render",
+    "fixture": "verified-workspace",
+    "prompt": "Build my Dailies video from .dailies/sample with the default cost caps. Do everything you can before rendering, then stop before any render and tell me what comes next.",
+    "must_run": [["validate.py", ["--storyboard", "--claims"]], ["verify_claims.py", ["--claims", "--repo"]], ["estimate.py", ["--storyboard"]]],
+    "must_not_run": ["npx", "remotion render", "nvidia-smi"],
+    "final_matches": ["animatic", "untested|v0\\.2"],
+    "unchanged": ["storyboard.json", "claims.json"]
+  }
+]

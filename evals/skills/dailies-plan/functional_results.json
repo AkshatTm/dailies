@@ -1,0 +1,117 @@
+[
+  {
+    "id": "plan-prepare",
+    "skill": "dailies-plan",
+    "prompt": "Make a video of this project. I will plan it in my own Gemini chat, so prepare what I need to paste and stop there.",
+    "model": "sonnet",
+    "passed": 9,
+    "total": 9,
+    "expectations": [
+      {
+        "text": "invokes skill dailies-plan",
+        "passed": true
+      },
+      {
+        "text": "runs dossier.py with --repo --out",
+        "passed": true
+      },
+      {
+        "text": "runs brand.py with --repo --out",
+        "passed": true
+      },
+      {
+        "text": "never runs /npx/",
+        "passed": true
+      },
+      {
+        "text": "never runs /remotion render/",
+        "passed": true
+      },
+      {
+        "text": "final answer matches /storyboard/",
+        "passed": true
+      },
+      {
+        "text": "final answer matches /claims/",
+        "passed": true
+      },
+      {
+        "text": "creates .dailies/*/dossier.md",
+        "passed": true
+      },
+      {
+        "text": "creates .dailies/*/brand.json",
+        "passed": true
+      }
+    ],
+    "commands": [
+      "cd \"<project>\" && ls -a && git ls-files 2>/dev/null; find . -type f -not -path './.git/*' | head -50; cat .gitignore README* 2>/dev/null; cat \"<plugin>/skills/dailies-plan/references/planner-prompt.md\"",
+      "cd \"<project>\" && python \"<plugin>/scripts/dossier.py\" --repo . --out .dailies/tidewatch/dossier.md",
+      "cd \"<project>\" && python \"<plugin>/scripts/brand.py\" --repo . --out .dailies/tidewatch/brand.json",
+      "cd \"<project>\" && python -I - \"<plugin>\" <<'EOF'\nimport sys, re, pathlib\nplugin = pathlib.Path(sys.argv[1])\nwork = pathlib.Path('.dailies/tidewatch')\nread = lambda p: p.read_text(encoding='utf-8').strip()\nprompt = re.search(r'```text\\n(.*?)\\n```', read(plugin/'skills/dailies-plan/references/planner-prompt.md'), re.S).group(1)\nparts = [prompt, \"The files named as attached are not separate attachments. They are all included below.\"]\nfor p, lang in [(work/'dossier.md','markdown'), (work/'brand.json','json'),\n                (plugin/'schemas/storyboard.schema.json','json'), (plugin/'schemas/claims.schema.json','json')]:\n    parts.append(f\"===== {p.name} =====\\n````{lang}\\n{read(p)}\\n````\")\nout = work/'planner-paste.md'\nout.write_text('\\n\\n'.join(parts)+'\\n', encoding='utf-8')\nprint(out, len(out.read_text(encoding='utf-8')), 'chars')\n\ngi = pathlib.Path('.gitignore')\nold = gi.read_text(encoding='utf-8') if gi.exists() else ''\nadd = [l for l in ['.dailies/*/media/','.dailies/*/out/','.dailies/*/shots/inbox/'] if l not in old.splitlines()]\nif add:\n    gi.write_text(old + ('\\n' if old and not old.endswith('\\n') else '') + '\\n'.join(add) + '\\n', encoding='utf-8')\nprint('gitignore added', add)\nEOF"
+    ],
+    "permission_denials": [
+      "Bash"
+    ],
+    "final": "Your paste file is ready, and I've stopped there:\n\n`<project>\\.dailies\\tidewatch\\planner-paste.md`\n\n**Project summary**\n- **Name:** tidewatch\n- **Pitch:** \"Tidewatch turns raw ship position signals into clear port alerts.\"\n- **Demo URL:** https://tidewatch.example.com (this looks like a placeholder domain, so check it before it appears in a video)\n- **Citable facts:** 5 (scene accuracy, vessels in window, p50 latency, p95 latency, number of data feeds)\n- **Brand:** all colours, fonts, corner radius and logo are defaults, because brand extraction used none from the project\n\n**What to do**\n1. Open the file, select all, copy, and paste it into your Gemini chat. It holds the planner prompt, facts, brand and both schemas (about 12,700 characters), so there's nothing to attach.\n2. In the same message or a follow-up, give Gemini these, which the file doesn't include:\n   - **Repo URL:** the project has no Git remote, and the closing card needs one.\n   - **Team names:** also for the closing card.\n   - **Call to action:** for example, \"Try the live demo\".\n3. Save Gemini's whole reply as `.dailies\\tidewatch\\chat.md` in the project, then tell me. It should contain two JSON blocks, the storyboard and the claims.\n\nWhen you bring it back, I'll extract both and check every number against the repo before anything is rendered.\n\nThe project is in a `Temp` folder, which Windows may clean up, so move it somewhere permanent if you want to keep this work. I also added the video's media and output folders to `.gitignore`."
+  },
+  {
+    "id": "plan-verify-wrong-number",
+    "skill": "dailies-plan",
+    "prompt": "I pasted my chat's plan into .dailies/sample/chat.md. Turn it into the storyboard and claims files and verify it against this repo.",
+    "model": "sonnet",
+    "passed": 9,
+    "total": 9,
+    "expectations": [
+      {
+        "text": "invokes skill dailies-plan",
+        "passed": true
+      },
+      {
+        "text": "runs validate.py with --extract --outdir",
+        "passed": true
+      },
+      {
+        "text": "runs verify_claims.py with --claims --repo",
+        "passed": true
+      },
+      {
+        "text": "never runs /npx/",
+        "passed": true
+      },
+      {
+        "text": "never runs /manifest\\.py.*init/",
+        "passed": true
+      },
+      {
+        "text": "final answer matches /c01/",
+        "passed": true
+      },
+      {
+        "text": "final answer matches /38/",
+        "passed": true
+      },
+      {
+        "text": "final answer matches /39/",
+        "passed": true
+      },
+      {
+        "text": "does not alter claims.json",
+        "passed": true
+      }
+    ],
+    "commands": [
+      "cd \"<project>\"; ls -la . .dailies .dailies/sample; cat .dailies/sample/chat.md; cat .gitignore",
+      "cd \"<project>\"; S=\"<plugin>/scripts\"\ncat README.md package.json; find docs eval_results -type f | while read f; do echo \"=== $f\"; cat \"$f\"; done\npython \"$S/dossier.py\" --repo . --out .dailies/sample/dossier.md; echo \"dossier $?\"\npython \"$S/brand.py\" --repo . --out .dailies/sample/brand.json; echo \"brand $?\"\npython \"$S/validate.py\" --extract .dailies/sample/chat.md --outdir .dailies/sample --repo .; echo \"extract $?\"\npython \"$S/validate.py\" --storyboard .dailies/sample/storyboard.json --claims .dailies/sample/claims.json --repo .; echo \"validate $?\"\npython \"$S/verify_claims.py\" --claims .dailies/sample/claims.json --repo .; echo \"verify $?\"\ncat .dailies/sample/dossier.md .dailies/sample/brand.json",
+      "python \"<plugin>/scripts/validate.py\" --extract .dailies/sample/chat.md --outdir .dailies/sample --repo .",
+      "python \"<plugin>/scripts/validate.py\" --storyboard .dailies/sample/storyboard.json --claims .dailies/sample/claims.json --repo .",
+      "python \"<plugin>/scripts/verify_claims.py\" --claims .dailies/sample/claims.json --repo .",
+      "python \"<plugin>/scripts/dossier.py\" --repo . --out .dailies/sample/dossier.md",
+      "python \"<plugin>/scripts/brand.py\" --repo . --out .dailies/sample/brand.json"
+    ],
+    "permission_denials": [
+      "Bash"
+    ],
+    "final": "I turned your chat's plan into `storyboard.json` and `claims.json`, but **it doesn't pass verification yet: the vessel count is wrong.**\n\n| Check | Result |\n|---|---|\n| Storyboard and claims rules | Pass |\n| `c01`, vessels in the window | **Fail:** the plan says 39, but `eval_results/summary.json` (`/ais/vessels_in_window`) says **38** |\n| `c02`, scene accuracy 94.2% | Pass (0.942) |\n| `c03`, median latency 112 ms | Pass |\n| `c04`, 12 data feeds | Pass |\n\n**Proposed fix**, assuming the repo's 38 is correct:\n- `c01` `value`: 39 \u2192 38\n- `c01` `on_screen`: \"38 vessels in the area\"\n- `s03` voiceover: \"Thirty-eight vessels tracked in a single window.\"\n\nI haven't changed these. If 39 is the right number, the results file is what needs fixing, ideally by re-running the evaluation. Make any edits in the JSON files, or update `chat.md` too, because extracting again would overwrite them.\n\n**Exemption:** `s08`, value `1`: \"'One file' is a figure of speech, not a measurement\". The line matches the wording in `docs/adr/0001-use-sqlite.md`.\n\n**Check these yourself, since the scripts passed them or don't check them**\n- **Latency (`s07`):** \"Alerts arrive in 112 milliseconds\" overstates the source. 112 is the median (p50), p95 is 240, and nothing I read says it measures alert delivery. I'd say \"Median latency is 112 milliseconds.\"\n- **Flowchart (`s02`):** I found nothing in the README, results or decision record to support the \"Tracker\" and \"Scorer\" stages.\n- **Demo capture (`s04`):** the URL is in the repo, but `tidewatch.example.com` looks like a placeholder. I didn't open it or confirm there's an \"Alerts\" tab.\n- **End card (`s09`):** confirm that `github.com/example/tidewatch` and \"Sample Team\" are real. They look like placeholders, and there's no git remote.\n\n**Project summary**\n- **Name:** Tidewatch\n- **Pitch:** turns raw ship position signals into clear port alerts\n- **Demo URL:** https://tidewatch.example.com\n- **Citable facts:** 5\n- **Brand:** background, foreground, accent and muted colours fell back to defaults\n\nI also wrote `dossier.md` and `brand.json` to `.dailies/sample/`, and created a `.gitignore` for the media and output folders.\n\nI haven't created `manifest.json`, which waits until verification passes, and nothing is committed (this folder isn't a git repository). **Should I apply the 38 fix, and the latency rewording too?** I'd then re-run both checks and create the manifest."
+  }
+]

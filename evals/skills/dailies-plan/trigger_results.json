@@ -1,0 +1,193 @@
+{
+  "round1": {
+    "model": "sonnet",
+    "runs_per_query": 2,
+    "description": "Plans a 60 to 180 second pitch or demo video for a code repository. Extracts a fact dossier and brand, produces a storyboard and claims file, and verifies every number against the repo. Use when the user asks to make a video of this project, plan a demo video, or storyboard a repo.",
+    "summary": {
+      "trigger_rate_on_should_trigger": "10/10",
+      "false_trigger_rate_on_others": "0/32"
+    },
+    "queries": [
+      {
+        "query": "make a video of this project",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "storyboard my repo",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "plan a demo video for UDGAM",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "can you put together a 90 second pitch video for my github project? it's a flood forecasting thing and the metrics are in eval_results/. needs to be good enough for linkedin",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "i want a launch video for my open source CLI where every number on screen is actually true, where do we start",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "edit this video in Remotion Studio, the title card font looks off",
+        "expected": null,
+        "owner": "dailies-plan",
+        "near_miss": true,
+        "hits": [
+          "dailies-build",
+          null
+        ]
+      },
+      {
+        "query": "make a pitch deck for my startup from the README of this repo",
+        "expected": null,
+        "owner": "dailies-plan",
+        "near_miss": true,
+        "hits": [
+          null,
+          null
+        ]
+      }
+    ]
+  },
+  "round2": {
+    "model": "sonnet",
+    "runs_per_query": 3,
+    "description": "Plans a 60 to 180 second pitch or demo video for a code repository. Extracts a fact dossier and brand, produces a storyboard and claims file, and verifies every number against the repo. Use when the user asks to make a video of this project, plan a demo video, or storyboard a repo. Not for slide decks, tutorials or editing an existing video.",
+    "summary": {
+      "trigger_rate_on_should_trigger": "15/15",
+      "false_trigger_rate_on_others": "0/60"
+    },
+    "queries": [
+      {
+        "query": "make a video of this project",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "storyboard my repo",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "plan a demo video for UDGAM",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "can you put together a 90 second pitch video for my github project? it's a flood forecasting thing and the metrics are in eval_results/. needs to be good enough for linkedin",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "i want a launch video for my open source CLI where every number on screen is actually true, where do we start",
+        "expected": "dailies-plan",
+        "owner": "dailies-plan",
+        "near_miss": false,
+        "hits": [
+          "dailies-plan",
+          "dailies-plan",
+          "dailies-plan"
+        ]
+      },
+      {
+        "query": "edit this video in Remotion Studio, the title card font looks off",
+        "expected": null,
+        "owner": "dailies-plan",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "query": "make a pitch deck for my startup from the README of this repo",
+        "expected": null,
+        "owner": "dailies-plan",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "query": "write a youtube tutorial script about how to use React hooks",
+        "expected": null,
+        "owner": "dailies-plan",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      },
+      {
+        "query": "my Remotion Studio preview is blank, can you debug the composition",
+        "expected": null,
+        "owner": "dailies-plan",
+        "near_miss": true,
+        "hits": [
+          null,
+          null,
+          null
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "review-apply-fix",
+    "skill": "dailies-review",
+    "prompt": "QA my Dailies video before I post it. The cut is .dailies/sample/out/final-16x9.mp4. Gemini already gave me this fix list and I accept it: '1. [s03] [00:14] stat card label is too long to read -> change the label to \"vessels nearby\"'. Apply it, but do not render anything.",
+    "model": "sonnet",
+    "passed": 9,
+    "total": 9,
+    "expectations": [
+      {
+        "text": "invokes skill dailies-review",
+        "passed": true
+      },
+      {
+        "text": "runs validate.py with --storyboard --claims",
+        "passed": true
+      },
+      {
+        "text": "runs verify_claims.py with --claims --repo",
+        "passed": true
+      },
+      {
+        "text": "runs manifest.py reset with --manifest --scene s03",
+        "passed": true
+      },
+      {
+        "text": "never runs /npx/",
+        "passed": true
+      },
+      {
+        "text": "never runs /remotion render/",
+        "passed": true
+      },
+      {
+        "text": "final answer matches /shot-qc/",
+        "passed": true
+      },
+      {
+        "text": "final answer matches /s03/",
+        "passed": true
+      },
+      {
+        "text": "does not alter claims.json",
+        "passed": true
+      }
+    ],
+    "commands": [
+      "ls -la . .dailies/sample .dailies/sample/out && cat .dailies/sample/storyboard.json .dailies/sample/claims.json .dailies/sample/manifest.json; ls \"<plugin>/scripts/\"; which ffmpeg ffprobe",
+      "ls -la . .dailies/sample .dailies/sample/out; which ffmpeg ffprobe python",
+      "S=\"<plugin>/scripts\"; D=.dailies/sample\npython \"$S/validate.py\" --storyboard $D/storyboard.json --claims $D/claims.json --repo .; a=$?; echo \"validate exit $a\"\npython \"$S/verify_claims.py\" --claims $D/claims.json --repo .; b=$?; echo \"verify exit $b\"\nif [ $a = 0 ] && [ $b = 0 ]; then\npython \"$S/manifest.py\" init --storyboard $D/storyboard.json --manifest $D/manifest.json; echo \"init exit $?\"\npython \"$S/manifest.py\" reset --manifest $D/manifest.json --scene s03; echo \"reset exit $?\"\npython \"$S/manifest.py\" next --manifest $D/manifest.json; echo \"next exit $?\"\nfi\nwc -c $D/out/final-16x9.mp4",
+      "python \"<plugin>/scripts/validate.py\" --storyboard .dailies/sample/storyboard.json --claims .dailies/sample/claims.json --repo . && python \"<plugin>/scripts/verify_claims.py\" --claims .dailies/sample/claims.json --repo .",
+      "python \"<plugin>/scripts/manifest.py\" init --storyboard .dailies/sample/storyboard.json --manifest .dailies/sample/manifest.json && python \"<plugin>/scripts/manifest.py\" reset --manifest .dailies/sample/manifest.json --scene s03 && python \"<plugin>/scripts/manifest.py\" next --manifest .dailies/sample/manifest.json; echo \"exit $?\"; wc -c .dailies/sample/out/final-16x9.mp4",
+      "python \"<plugin>/scripts/manifest.py\" init --storyboard .dailies/sample/storyboard.json --manifest .dailies/sample/manifest.json && python \"<plugin>/scripts/manifest.py\" reset --manifest .dailies/sample/manifest.json --scene s03 && python \"<plugin>/scripts/manifest.py\" next --manifest .dailies/sample/manifest.json"
+    ],
+    "permission_denials": [
+      "Bash",
+      "Bash",
+      "Bash"
+    ],
+    "final": "**Don't post this cut yet: `final-16x9.mp4` is 0 bytes, so there is no video to QA.** Your fix is applied to the storyboard, and I rendered nothing.\n\n**Fix applied**\n- In `.dailies/sample/storyboard.json`, the s03 stat card label changed from \"vessels in the area\" to **\"vessels nearby\"**. 00:14 falls within s03 (00:13\u201300:20).\n- `claims.json` is unchanged, since this is wording only. Claim c01 still reads \"38 vessels in the area\" as its evidence record.\n\n**Checks run**\n- Storyboard validation passed, with one noted exemption: the \"One\" in s08's \"One file\".\n- All 4 claims (c01\u2013c04) verified against the repo.\n- I refreshed the manifest and reset s03.\n\n**Not checked**\n- **Black frames, frozen frames and missing audio:** none of these were checked. The file is empty, I found no `shot-qc` skill installed, and `ffmpeg`/`ffprobe` aren't on your PATH.\n- **Visuals and pacing:** I haven't seen any footage. If Gemini reviewed an actual video, it wasn't the contents of this file as it is now, so check you gave it the right one.\n\n**Before you post**\n1. **Render:** the manifest lists all 9 scenes (s01\u2013s09) as still to be rendered, not just s03. When you're ready, `dailies-build` is the next step.\n2. **Placeholders:** the storyboard still has `https://tidewatch.example.com` as the s04 capture URL, and `github.com/example/tidewatch` and \"Sample Team\" on the end card. Replace them if this isn't just a sample run.\n3. **9:16 version:** the storyboard asks for it as well as 16:9, but `out/` only has the 16:9 file.\n4. **QA again:** install `shot-qc` and `ffmpeg`, then rerun the review on the rendered cut."
+  }
+]
