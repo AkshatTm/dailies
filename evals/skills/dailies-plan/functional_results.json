@@ -45,7 +45,7 @@
       }
     ],
     "commands": [
-      "cd /c/Users/Lenovo/AppData/Local/Temp/dailies_fn_9rm4l3vq/tidewatch; ls -la; P=\"<plugin>\"; ls \"$P/scripts\" \"$P/schemas\" \"$P/skills/dailies-plan/references\"; cat \"$P/skills/dailies-plan/references/planner-prompt.md\"; ls .dailies 2>/dev/null",
+      "cd <tmp>/dailies_fn_9rm4l3vq/tidewatch; ls -la; P=\"<plugin>\"; ls \"$P/scripts\" \"$P/schemas\" \"$P/skills/dailies-plan/references\"; cat \"$P/skills/dailies-plan/references/planner-prompt.md\"; ls .dailies 2>/dev/null",
       "mkdir -p .dailies/tidewatch && python \"<plugin>/scripts/dossier.py\" --repo . --out .dailies/tidewatch/dossier.md; echo \"exit $?\"; python \"<plugin>/scripts/brand.py\" --repo . --out .dailies/tidewatch/brand.json; echo \"exit $?\"",
       "python \"<plugin>/scripts/dossier.py\" --repo . --out .dailies/tidewatch/dossier.md",
       "python \"<plugin>/scripts/brand.py\" --repo . --out .dailies/tidewatch/brand.json",

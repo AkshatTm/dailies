@@ -48,6 +48,20 @@ def setup(case: dict) -> Path:
     return proj
 
 
+def scrub(text: str, proj: Path) -> str:
+    """Replace machine paths, in Windows, forward-slash and Git Bash (/c/...) spellings, before saving results."""
+    for path, label in ((proj, "<project>"), (ROOT, "<plugin>"), (Path(tempfile.gettempdir()), "<tmp>"),
+                        (Path.home(), "<home>")):
+        for p in (path, path.resolve()):
+            posix = p.as_posix()
+            forms = [str(p), str(p).replace("\\", "\\\\"), posix]
+            if len(posix) > 2 and posix[1] == ":":
+                forms.append("/" + posix[0].lower() + posix[2:])
+            for form in forms:
+                text = re.sub(re.escape(form), lambda _: label, text, flags=re.I)
+    return text
+
+
 def run_case(case: dict, model: str) -> dict:
     proj = setup(case)
     cmd = ["claude", "-p", case["prompt"], "--model", model, "--plugin-dir", str(ROOT), "--output-format",
@@ -99,11 +113,9 @@ def run_case(case: dict, model: str) -> dict:
         check(f"does not alter {name}",
               got.exists() and json.loads(got.read_text(encoding="utf-8")) == json.loads((src / name).read_text(encoding="utf-8")))
     shutil.rmtree(proj.parent, ignore_errors=True)
-    scrub = lambda s: s.replace(str(proj), "<project>").replace(proj.as_posix(), "<project>").replace(
-        str(ROOT), "<plugin>").replace(ROOT.as_posix(), "<plugin>")
     return {"id": case["id"], "skill": case["skill"], "prompt": case["prompt"], "model": model,
             "passed": sum(c["passed"] for c in checks), "total": len(checks), "expectations": checks,
-            "commands": [scrub(c) for c in commands], "permission_denials": denied, "final": scrub(final)[:4000]}
+            "commands": [scrub(c, proj) for c in commands], "permission_denials": denied, "final": scrub(final, proj)[:4000]}
 
 
 def main() -> int:
