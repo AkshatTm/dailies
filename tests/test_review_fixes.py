@@ -228,3 +228,21 @@ def test_statcard_label_cannot_add_a_unit(label, bad):
     sb, cl = fresh()
     scene(sb, "s03")["props"]["label"] = label
     assert ("number-lock" in codes(sb, cl)) == bad
+
+
+# 14. a short scene could end while StatCard was still counting up, leaving a wrong number on screen
+def test_statcard_count_up_is_bounded_by_scene_length():
+    src = (ROOT / "remotion-kit/src/StatCard.tsx").read_text(encoding="utf-8")
+    assert "countUpFrames(fps, durationInFrames)" in src  # the bound itself is tested by `npm run test:format`
+
+
+# 15. re-running `manifest.py init` forgot money already spent on unfinished scenes
+def test_manifest_init_keeps_spend(tmp_path):
+    mf = tmp_path / "m.json"
+    sb = ROOT / "examples/sample/storyboard.json"
+    m = M.init(sb, mf)
+    M.set_scene(m, "s05", "failed", None, None, None, C.to_decimal(2), None, "boom")
+    M.save(mf, m)
+    again = M.init(sb, mf)
+    assert again["scenes"]["s05"]["status"] == "planned"
+    assert again["scenes"]["s05"]["cost"]["cu"] == 2 and again["totals"]["cu"] == 2

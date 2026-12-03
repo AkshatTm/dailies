@@ -2,16 +2,16 @@ import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { useBrand } from './BrandContext';
 import { useClaim } from './ClaimsContext';
-import { formatClaim } from './format';
+import { countUpFrames, formatClaim } from './format';
 
 export type StatCardProps = { claimId: string; label: string; showSource?: boolean };
 
 export const StatCard: React.FC<StatCardProps> = ({ claimId, label, showSource = true }) => {
   const claim = useClaim(claimId);
   const frame = useCurrentFrame();
-  const { fps } = useVideoConfig();
+  const { fps, durationInFrames } = useVideoConfig(); // inside a Sequence: the scene length
   const { colors, fonts, radius } = useBrand();
-  const progress = interpolate(frame, [0, fps * 1.5], [0, 1], { extrapolateRight: 'clamp' });
+  const progress = interpolate(frame, [0, countUpFrames(fps, durationInFrames)], [0, 1], { extrapolateRight: 'clamp' });
   // counts up from 0; the settled frame is exactly formatClaim(claim)
   const text =
     typeof claim.value === 'number' && progress < 1

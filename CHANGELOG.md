@@ -9,4 +9,6 @@ First release: code complete, video pipeline untested.
 - `dossier.py`, `brand.py`, `estimate.py`, `manifest.py` and four JSON Schemas.
 - Three skills: `dailies-plan`, `dailies-build`, `dailies-review`.
 - Remotion component kit (typecheck only) and an untested Colab notebook.
-- Evals 01 and 03, pytest suite and CI.
+- Extra lock rules from the correctness review: unit and multiplier matching, display scale, affix and rounding
+  checks, no self-citation, token redaction.
+- Evals 01 and 03, live skill evals, pytest suite and CI.

@@ -2,7 +2,7 @@
 import { strict as assert } from 'assert';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
-import { displayNumber, formatClaim, type Display } from '../src/format';
+import { countUpFrames, displayNumber, formatClaim, type Display } from '../src/format';
 
 type Vector = { name: string; value: number | string; display: Display | null; text: string; number: string | null };
 
@@ -21,4 +21,14 @@ for (const v of vectors) {
     assert.equal(Number(n), Number(v.number), v.name);
   }
 }
+// the StatCard count-up settles before the scene is half over, for every allowed scene length (1 to 20 s)
+for (const fps of [24, 30, 60]) {
+  for (let seconds = 1; seconds <= 20; seconds += 0.5) {
+    const frames = Math.round(seconds * fps);
+    const settle = countUpFrames(fps, frames);
+    assert.ok(settle >= 1 && settle <= frames * 0.4 && settle <= Math.round(fps * 1.5), `${fps} fps, ${seconds} s`);
+  }
+}
+assert.equal(countUpFrames(30, 180), 45);
+
 console.log(`format vectors: ${vectors.length} passed`);

@@ -43,6 +43,11 @@ const toFixedHalfUp = (d: Dec, decimals: number): string => {
   return negative && m !== BigInt(0) ? `-${digits}` : digits;
 };
 
+// The count-up must settle early in the scene, so a short scene never leaves a part-way number on screen:
+// at most 1.5 s, and never more than 40% of the scene.
+export const countUpFrames = (fps: number, sceneFrames: number): number =>
+  Math.max(1, Math.min(Math.round(fps * 1.5), Math.floor(sceneFrames * 0.4)));
+
 export const displayNumber = (claim: FormattableClaim): string | null => {
   if (typeof claim.value !== 'number') {
     return null;

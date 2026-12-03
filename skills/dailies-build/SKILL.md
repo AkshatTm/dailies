@@ -7,7 +7,7 @@ description: Produces a Dailies video from a verified storyboard: renders a low-
 
 Turn a verified `.dailies/<slug>/storyboard.json` into video. Remotion always does final assembly; AI models only make single shots, because they redraw every pixel and warp text and numbers. State lives in `manifest.json`, never in the conversation, so a new session can resume.
 
-> **Status: the render pipeline is untested until v0.2.** Steps 1 to 3 (gate, animatic command, cost preview) are covered by tests. Steps 4 to 9 are written as instructions only. Say so to the user before starting a real render, and stop and report on any failure rather than improvising.
+> **Status: the render pipeline is untested until v0.2.** The scripts behind steps 1 and 3 (gate, cost preview) are tested. Rendering, including the animatic, has never been run. Say so to the user before starting a real render, and stop and report on any failure rather than improvising.
 
 Scripts: `${CLAUDE_PLUGIN_ROOT}/scripts/`. Remotion kit: `${CLAUDE_PLUGIN_ROOT}/remotion-kit/`. Exit codes: 0 pass, 1 validation failure, 2 usage or I/O error, 3 cost cap exceeded.
 

@@ -22,3 +22,6 @@
 15. **Workspace override.** There is no global `--workdir` flag; every script takes explicit paths, so another folder is used by passing it.
 16. **zod** is pinned to 4.6.7, the version `@remotion/studio` 4.0.548 depends on.
 17. **Plugin icon** is not added (the PRD puts a logo in Phase 2); `claude plugin validate` passes with that one warning.
+18. **StatCard count-up** lasts at most 1.5 s and at most 40% of the scene, so the true number is on screen before the scene ends.
+19. **`manifest.py init` keeps cost and attempt counts** of earlier entries, so spend totals never shrink after a re-init.
+20. **Colab notebook** custom-node repos and model ids are unverified until Phase 2 (`comfyui-preflight` is the check); ComfyUI is cloned from `Comfy-Org/ComfyUI`.

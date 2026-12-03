@@ -89,6 +89,8 @@ def init(storyboard: str | Path, manifest: str | Path) -> dict:
             scenes[s["id"]] = prev  # keep finished work whose scene still exists unchanged in kind
         else:
             scenes[s["id"]] = new_entry(eng)
+            if prev:  # money already spent stays on record, so the cost totals never shrink
+                scenes[s["id"]].update(cost=prev["cost"], attempts=prev["attempts"])
     m = {"version": "1", "storyboard_sha256": sha256_file(storyboard), "scenes": scenes,
          "totals": {"cu": Decimal(0), "flow_credits": Decimal(0)}}
     save(manifest, m)
