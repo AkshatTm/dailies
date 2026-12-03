@@ -9,7 +9,8 @@ Exit codes: 0 pass, 1 rule failure, 2 usage or I/O error.
 Rule codes (section 6 of the PRD): schema, duplicate-id, unknown-claim, unused-claim (warning), duration-sum,
 capture-share, ai-share, ai-shot-length, consecutive-fade, bad-reference, vo-too-long, unknown-component,
 statcard-literal, statcard-claim, number-lock, exempt-reason, exempt-invalid, on-screen-number, model-credit,
-claim-path, extract-missing.
+claim-path, self-citation, weak-locator, display-affix, display-scale,
+display-rounding, end-card-url, extract-missing.
 """
 from __future__ import annotations
 
@@ -27,10 +28,31 @@ import _common as C  # noqa: E402
 KIT_COMPONENTS = ("Flowchart", "StatCard", "KineticTitle", "ClipSlot", "IllustrationTag", "Captions", "EndCard",
                   "Placeholder")
 STATCARD_KEYS = {"claimId", "label", "showSource"}
-# Prop keys skipped by the number lock: fixed layout values, plus identifier keys that hold ids, paths and URLs.
-LAYOUT_KEYS = {"delay_s", "stagger", "fontSize", "index"}
-IDENTIFIER_KEYS = {"claimId", "src", "repoUrl"}
-SKIP_KEYS = LAYOUT_KEYS | IDENTIFIER_KEYS
+# Prop keys the number lock may skip, and only when the value really is what the key says.
+LAYOUT_KEYS = {"delay_s", "stagger", "fontSize", "index"}  # numeric values only
+_NO_SPACE = re.compile(r"^\S+$")
+_URL = re.compile(r"^(?:https?://)?[A-Za-z0-9.-]+\.[A-Za-z]{2,}(?:/[A-Za-z0-9._~%/#?=&-]*)?$")
+MAX_CREDIT_CHARS = 60
+
+# A scale other than 1 must be a recognisable unit conversion, shown by the suffix.
+SCALE_SUFFIXES = {
+    Decimal("100"): ("%", "percent"),
+    Decimal("1000"): ("ms",),
+    Decimal("0.001"): ("k", "K", "s", "KB", "kB"),
+    Decimal("0.000001"): ("M", "s", "MB", "million"),
+    Decimal("0.000000001"): ("B", "G", "s", "GB", "billion"),
+}
+
+# A unit or multiplier written right after a number must also be part of how the claim is displayed.
+_MARKED = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s?(%|percent\b|[x\u00d7](?![A-Za-z])|times\b|[kK](?![A-Za-z])|"
+                     r"M(?![A-Za-z])|B(?![A-Za-z])|thousand\b|million\b|billion\b)")
+_MARKER_FAMILY = {"%": ("%", "percent"), "percent": ("%", "percent"), "x": ("x", "\u00d7", "times"),
+                  "\u00d7": ("x", "\u00d7", "times"), "times": ("x", "\u00d7", "times"), "k": ("k", "K", "thousand"),
+                  "K": ("k", "K", "thousand"), "thousand": ("k", "K", "thousand"), "M": ("M", "million"),
+                  "million": ("M", "million"), "B": ("B", "billion"), "billion": ("B", "billion")}
+_LEADING_UNIT = re.compile(r"^\s*(%|percent\b|[x\u00d7](?![A-Za-z])|times\b|[kK](?![A-Za-z])|M(?![A-Za-z])|"
+                           r"B(?![A-Za-z])|thousand\b|million\b|billion\b)")
+_SCALE_WORD_VALUES = {"thousand": Decimal(10**3), "million": Decimal(10**6), "billion": Decimal(10**9)}
 MAX_VO_WORDS = 12
 
 
@@ -38,16 +60,26 @@ def _scene_path(i: int, *rest: str) -> str:
     return "/".join(["/scenes", str(i), *rest]) if rest else f"/scenes/{i}"
 
 
-def walk_props(value: Any, path: str) -> Iterator[tuple[str, Any]]:
-    """Yield (json-path, scalar) for every string or number inside props, skipping allowlisted keys."""
+def _skip_prop(key: str, value: Any, repo_url: str) -> bool:
+    if key in LAYOUT_KEYS:
+        return C.to_decimal(value) is not None
+    if key in ("claimId", "src"):  # never drawn as text
+        return isinstance(value, str) and bool(_NO_SPACE.match(value))
+    if key == "repoUrl":  # drawn on the end card, so it must be exactly the checked end_card.repo_url
+        return value == repo_url
+    return False
+
+
+def walk_props(value: Any, path: str, repo_url: str = "") -> Iterator[tuple[str, Any]]:
+    """Yield (json-path, scalar) for every string or number inside props, skipping allowlisted values."""
     if isinstance(value, dict):
         for k, v in value.items():
-            if k in SKIP_KEYS:
+            if _skip_prop(k, v, repo_url):
                 continue
-            yield from walk_props(v, f"{path}/{k}")
+            yield from walk_props(v, f"{path}/{k}", repo_url)
     elif isinstance(value, (list, tuple)):
         for i, v in enumerate(value):
-            yield from walk_props(v, f"{path}/{i}")
+            yield from walk_props(v, f"{path}/{i}", repo_url)
     elif isinstance(value, str) or C.to_decimal(value) is not None:
         yield path, value
 
@@ -64,6 +96,51 @@ def claim_allowed_numbers(claim: dict) -> list[Decimal]:
         return C.find_numbers(claim["value"])
     n = C.display_number(claim)
     return [n] if n is not None else []
+
+
+def _is_edge_list(value: Any) -> bool:
+    return isinstance(value, list) and all(
+        isinstance(e, list) and len(e) == 2 and all(isinstance(n, int) and not isinstance(n, bool) for n in e)
+        for e in value)
+
+
+def scene_props_to_check(scene: dict, credits: set[str]) -> dict:
+    """Props minus structural values the kit never draws as numbers (Flowchart edges, generated EndCard credits)."""
+    props = dict(scene["props"])
+    comp = scene.get("component")
+    if comp == "Flowchart" and _is_edge_list(props.get("edges")):
+        del props["edges"]
+    if comp == "EndCard" and isinstance(props.get("credits"), list) and all(c in credits for c in props["credits"]):
+        del props["credits"]  # the renderer builds credits from ai.model_credit
+    if comp == "Placeholder" and re.fullmatch(r"s[0-9]{2,3}", str(props.get("sceneId", ""))):
+        del props["sceneId"]
+    return props
+
+
+def unit_mismatches(text: str, claims: list[dict], exempt: list[Decimal]) -> tuple[str, list[str]]:
+    """Find '38%' or '38k' where no claim on the scene displays that unit. Returns (text, problems).
+
+    The returned text has matched scale words removed, so "1.5 million" is not also read as the number 1000000.
+    """
+    problems: list[str] = []
+    drop: list[tuple[int, int]] = []
+    for m in _MARKED.finditer(text):
+        num = C.parse_number(m.group(1))
+        marker = m.group(2)
+        if num is None or C.number_in(num, exempt):
+            continue
+        same = [c for c in claims if C.number_in(num, claim_allowed_numbers(c))]
+        if not same:
+            continue  # the plain number lock already reports it
+        family = _MARKER_FAMILY[marker]
+        if any(any(f in C.format_claim(c) for f in family) for c in same):
+            if marker in _SCALE_WORD_VALUES:
+                drop.append((m.start(2), m.end(2)))
+        else:
+            problems.append(f"'{m.group(0)}' adds a unit or multiplier that no claim on this scene displays")
+    for a, b in reversed(drop):
+        text = text[:a] + text[b:]
+    return text, problems
 
 
 def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "storyboard.json",
@@ -118,6 +195,9 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
                 raise C.PathRefused("path-unsafe", problem)
             if C.is_secret_relpath(rel):
                 raise C.PathRefused("secret-file", "secret-like file")
+            if C.is_self_citation(repo, rel, cl_file if Path(cl_file).is_file() else None):
+                err(cl_file, f"/claims/{i}/source/path", "self-citation",
+                    f"{c['id']}: {rel} is a Dailies planning file, not evidence", "cite a file from the project itself")
         except C.PathRefused as e:
             err(cl_file, f"/claims/{i}/source/path", "claim-path", f"{c['id']}: {e.message}",
                 "cite a repo-relative file that is not a secret")
@@ -130,6 +210,40 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
                                       f"{c['id']}: range {C.fmt_num(C.to_decimal(m['min']))}..{C.fmt_num(C.to_decimal(m['max']))} "
                                       f"is much wider than the value, so it proves little",
                                       "prefer exact or rounded, or tighten min/max"))
+
+    # ---- a locator and a display block must not be able to manufacture a number
+    for i, c in enumerate(claims):
+        loc = c["source"]["locator"]
+        if loc["kind"] == "regex":
+            literal_group = re.search(r"\((?:\?P<\w+>)?[0-9.,\\]+\)", loc["value"])
+            context = re.sub(r"\\[A-Za-z]|\(\?[:=!<]*", "", loc["value"])
+            if literal_group and not re.search(r"[A-Za-z]{2,}", context):
+                err(cl_file, f"/claims/{i}/source/locator/value", "weak-locator",
+                    f"{c['id']}: the regex types the number itself with no surrounding words, so it proves nothing",
+                    "capture with \\d+ and anchor on the words around the number")
+        disp = c.get("display") or {}
+        for key in ("prefix", "suffix"):
+            affix = disp.get(key, "").replace("\u00b2", "").replace("\u00b3", "")  # m2, m3 units
+            if C.find_numbers(affix):
+                err(cl_file, f"/claims/{i}/display/{key}", "display-affix",
+                    f"{c['id']}: display.{key} {disp[key]!r} contains a number that no source backs",
+                    "keep prefix and suffix to units; give every number its own claim")
+        value = C.to_decimal(c["value"])
+        if value is None:
+            continue
+        scale = C.to_decimal(disp.get("scale", 1))
+        if scale != 1:
+            suffix = disp.get("suffix", "").strip()
+            units = next((u for k, u in SCALE_SUFFIXES.items() if k == scale), ())
+            if not any(suffix == u or suffix.startswith(u + " ") for u in units):
+                err(cl_file, f"/claims/{i}/display/scale", "display-scale",
+                    f"{c['id']}: scale {C.fmt_num(scale)} with suffix {suffix!r} is not a unit conversion",
+                    "use 100 with '%', 1000 with 'ms', 0.001 with 'k' or 's', 0.000001 with 'M', or scale 1")
+        raw, shown = value * scale, C.display_number(c)
+        if raw != 0 and shown is not None and abs(shown - raw) > abs(raw) * Decimal("0.05"):
+            err(cl_file, f"/claims/{i}/display/decimals", "display-rounding",
+                f"{c['id']}: shows {C.fmt_num(shown)} for {C.fmt_num(raw)}, off by more than 5%",
+                "raise display.decimals")
 
     # ---- rule 3: durations
     total = sum((C.to_decimal(s["duration_s"]) for s in scenes), Decimal(0))
@@ -198,6 +312,13 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
                 err(sb_file, _scene_path(i, "props"), "statcard-literal",
                     f"StatCard props {extra} are not allowed; the value comes from claims.json by claimId",
                     "remove them and keep only claimId, label and showSource")
+            lead = _LEADING_UNIT.match(str(props.get("label", "")))
+            if lead and cid in claim_by_id:
+                family = _MARKER_FAMILY[lead.group(1)]
+                if not any(f in C.format_claim(claim_by_id[cid]) for f in family):
+                    err(sb_file, _scene_path(i, "props", "label"), "number-lock",
+                        f"label {props['label']!r} starts with a unit that claim {cid} does not display",
+                        "put units in the claim's display, not in the label")
             if isinstance(cid, str):
                 if cid not in claim_by_id:
                     err(sb_file, _scene_path(i, "props", "claimId"), "unknown-claim",
@@ -208,6 +329,10 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
                         "add the id to the scene's claims array")
 
     # ---- rule 8: the number lock
+    repo_url = sb["end_card"]["repo_url"]
+    credits = {s["ai"]["model_credit"] for s in scenes if s.get("ai", {}).get("model_credit")}
+    if not _URL.match(repo_url):
+        err(sb_file, "/end_card/repo_url", "end-card-url", f"{repo_url!r} is not a URL", "give the repository URL")
     for i, s in enumerate(scenes):
         allowed: list[Decimal] = []
         for cid in s["claims"]:
@@ -231,13 +356,19 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
         if "vo" in s:
             fields.append((_scene_path(i, "vo"), s["vo"]))
         if "props" in s:
-            fields.extend(walk_props(s["props"], _scene_path(i, "props")))
+            fields.extend(walk_props(scene_props_to_check(s, credits), _scene_path(i, "props"), repo_url))
         if s["source"] == "title":
             fields.append((_scene_path(i, "title", "text"), s["title"]["text"]))
         if s["source"] == "ai" and s["ai"]["engine"] == "none":  # the beat is shown as a KineticTitle card
             fields.append((_scene_path(i, "beat"), s["beat"]))
         seen_in_fields: list[Decimal] = []
+        scene_claims = [claim_by_id[cid] for cid in s["claims"] if cid in claim_by_id]
         for path, val in fields:
+            if isinstance(val, str):
+                val, problems = unit_mismatches(val, scene_claims, exempt)
+                for p in problems:
+                    err(sb_file, path, "number-lock", f"{p} (scene {s['id']})",
+                        "write the number with the same unit as the claim's display")
             for n in numbers_of(val):
                 seen_in_fields.append(n)
                 if C.number_in(n, allowed) or C.number_in(n, exempt):
@@ -281,6 +412,11 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
     for i, s in enumerate(scenes):
         if s["source"] == "ai":
             a = s["ai"]
+            credit = str(a.get("model_credit", ""))
+            if "%" in credit or len(credit) > MAX_CREDIT_CHARS:
+                err(sb_file, _scene_path(i, "ai", "model_credit"), "model-credit",
+                    f"model_credit {credit!r} is shown unchecked on the end card, so it may only be a short model name",
+                    "give just the model's name")
             if a["engine"] in ("colab", "flow") and not str(a.get("model_credit", "")).strip():
                 err(sb_file, _scene_path(i, "ai", "model_credit"), "model-credit",
                     f"ai scene {s['id']} uses engine {a['engine']} but has no model_credit",

@@ -8,6 +8,7 @@
     manifest.py next  --manifest M [--force s05,s07] [--storyboard S]
     manifest.py reset --manifest M --scene s05
 
+Every subcommand also takes --json.
 Exit codes: 0 ok, 1 unknown scene id or bad status, 2 usage or I/O error. Writes are atomic.
 """
 from __future__ import annotations
@@ -190,39 +191,54 @@ def main(argv: list[str] | None = None) -> int:
     p = sub.add_parser("reset")
     p.add_argument("--manifest", required=True)
     p.add_argument("--scene", required=True)
+    for p in sub.choices.values():
+        p.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     C.require_jsonschema()
+    warnings: list[dict] = []
+
+    def done(text: str, extra: dict) -> int:
+        if args.json:
+            C.emit_report(True, [], warnings, True, extra)
+        else:
+            print(text)
+        return C.EXIT_OK
+
+    def failed(rule: str, exc: Exception, code: int) -> int:
+        if args.json:
+            C.emit_report(False, [C.finding(args.manifest, "/", rule, str(exc))], warnings, True)
+        else:
+            print(f"ERROR {exc}", file=sys.stderr)
+        return code
+
     try:
         if args.cmd == "init":
             m = init(args.storyboard, args.manifest)
-            print(f"initialised {len(m['scenes'])} scene(s) in {args.manifest}")
-            return C.EXIT_OK
+            return done(f"initialised {len(m['scenes'])} scene(s) in {args.manifest}", {"manifest": m})
         m = load(args.manifest)
         sbp = getattr(args, "storyboard", None)
         if sbp and sha256_file(sbp) != m["storyboard_sha256"]:
-            print("WARN storyboard.json changed since the manifest was created; re-run `manifest.py init` "
-                  "and `manifest.py reset` the changed scenes", file=sys.stderr)
+            msg = ("storyboard.json changed since the manifest was created; re-run `manifest.py init` "
+                   "and `manifest.py reset` the changed scenes")
+            warnings.append(C.finding(args.manifest, "/storyboard_sha256", "storyboard-changed", msg))
+            if not args.json:
+                print("WARN " + msg, file=sys.stderr)
         if args.cmd == "show":
-            print("\n".join(show_lines(m)))
-        elif args.cmd == "next":
-            force = [x.strip() for x in args.force.split(",") if x.strip()]
-            print("\n".join(next_scenes(m, force)))
-        elif args.cmd == "set":
+            return done("\n".join(show_lines(m)), {"manifest": m})
+        if args.cmd == "next":
+            ids = next_scenes(m, [x.strip() for x in args.force.split(",") if x.strip()])
+            return done("\n".join(ids), {"next": ids})
+        if args.cmd == "set":
             set_scene(m, args.scene, args.status, args.output, args.seed, args.model, _dec(args.cu),
                       _dec(args.flow_credits), args.error)
-            save(args.manifest, m)
-            print(f"{args.scene}: {m['scenes'][args.scene]['status']}")
-        elif args.cmd == "reset":
+        else:
             reset_scene(m, args.scene)
-            save(args.manifest, m)
-            print(f"{args.scene}: planned")
-        return C.EXIT_OK
+        save(args.manifest, m)
+        return done(f"{args.scene}: {m['scenes'][args.scene]['status']}", {"scene": m["scenes"][args.scene]})
     except ManifestError as e:
-        print(f"ERROR {e}", file=sys.stderr)
-        return C.EXIT_FAIL
+        return failed("manifest", e, C.EXIT_FAIL)
     except C.DailiesError as e:
-        print(f"error: {e}", file=sys.stderr)
-        return C.EXIT_USAGE
+        return failed("usage", e, C.EXIT_USAGE)
 
 
 if __name__ == "__main__":

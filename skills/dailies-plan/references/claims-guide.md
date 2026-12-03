@@ -48,6 +48,17 @@ The claim's `on_screen` sentence must contain that display number (94.2) and no 
 3. Regex from a README sentence: `"merges (\\d+) data feeds"`, value 12, exact.
 4. Range: a changing star count the user will not re-plan. `{"kind": "range", "min": 900, "max": 1200}` with value 1000; keep ranges tight.
 
+## Rules that keep a claim honest
+
+| Rule code | What it rejects |
+| --- | --- |
+| `display-affix` | A number inside `prefix` or `suffix` |
+| `display-scale` | A `scale` that is not a unit conversion (100 `%`, 1000 `ms`, 0.001 `k`/`s`, 0.000001 `M`, 1e-9 `B`/`GB`) |
+| `display-rounding` | A displayed number more than 5% away from `value x scale` |
+| `weak-locator` | A regex like `(38)` that types the number and has no surrounding words |
+| `self-citation` | A source under `.dailies/` or a planning file next to `claims.json` |
+| `number-lock` | Also a unit the claim does not show (`38k`, `38%`), and vague plurals ("thousands") |
+
 ## When verification fails
 
 `value-mismatch` means the repo disagrees with the claim: report it, never edit the value to a number you cannot source. `file-missing`, `pointer-missing` and `regex-no-match` mean the evidence moved; ask the user where it lives now. `secret-file` means the cited file is off limits; cite a different file.

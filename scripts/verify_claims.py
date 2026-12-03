@@ -7,7 +7,8 @@ Exit codes: 0 all claims pass, 1 any claim fails, 2 usage or I/O error.
 
 Reason codes: file-missing, file-unreadable, path-unsafe, secret-file, pointer-missing, regex-no-match,
 regex-bad-groups, line-out-of-range, line-text-mismatch, not-a-number, partial-number, value-mismatch,
-out-of-range, duplicate-id, schema.
+out-of-range, duplicate-id, self-citation, schema.
+Warning: coarse-rounding.
 """
 from __future__ import annotations
 
@@ -37,6 +38,7 @@ FIXES = {
     "out-of-range": "the source or claim value lies outside min..max",
     "duplicate-id": "claim ids must be unique",
     "schema": "match schemas/claims.schema.json",
+    "self-citation": "cite a file from the project itself, never a Dailies planning file",
 }
 
 
@@ -48,7 +50,7 @@ class Fail(Exception):
 
 def _short(v: Any, n: int = 80) -> str:
     s = v if isinstance(v, str) else (C.fmt_num(v) if isinstance(v, Decimal) else repr(v))
-    s = s.replace("\n", " ")
+    s = C.redact(s.replace("\n", " "))
     return s if len(s) <= n else s[: n - 3] + "..."
 
 
@@ -170,10 +172,12 @@ def _found_string(kind: str, raw: Any) -> str:
     return "<%s>" % type(raw).__name__
 
 
-def check_claim(claim: dict, repo: Path) -> dict:
+def check_claim(claim: dict, repo: Path, claims_file: str | Path | None = None) -> dict:
     """Verify one claim. Returns {id, ok, code, message, expected, found}."""
     cid = claim["id"]
     try:
+        if C.is_self_citation(repo, claim["source"]["path"], claims_file):
+            raise Fail("self-citation", f"{claim['source']['path']} is a Dailies planning file, not evidence")
         _, text = C.read_repo_text(repo, claim["source"]["path"])
         kind, raw = locate(claim, text)
         value, match = claim["value"], claim["match"]
@@ -183,7 +187,7 @@ def check_claim(claim: dict, repo: Path) -> dict:
             found = _found_string(kind, raw)
             if found.strip() != value.strip():
                 raise Fail("value-mismatch", f"expected {_short(value)!r}, found {_short(found)!r}", value, found)
-            return {"id": cid, "ok": True, "code": None, "message": "ok", "expected": value, "found": found}
+            return {"id": cid, "ok": True, "code": None, "message": "ok", "expected": value, "found": _short(found)}
         want = C.to_decimal(value)
         if want is None:
             raise Fail("not-a-number", "claim value must be a number or a string")
@@ -211,8 +215,12 @@ def check_claim(claim: dict, repo: Path) -> dict:
             suffix = f" (rounded to {match['decimals']} places)" if mk == "rounded" else ""
             raise Fail("value-mismatch",
                        f"expected {C.fmt_num(want)}, found {C.fmt_num(got)}{suffix}", C.fmt_num(want), C.fmt_num(got))
-        return {"id": cid, "ok": True, "code": None, "message": "ok",
-                "expected": C.fmt_num(want), "found": C.fmt_num(got)}
+        res = {"id": cid, "ok": True, "code": None, "message": "ok",
+               "expected": C.fmt_num(want), "found": C.fmt_num(got)}
+        if mk == "rounded" and abs(got - want) > abs(got) * Decimal("0.05"):
+            res["warning"] = (f"claim value {C.fmt_num(want)} differs from the source {C.fmt_num(got)} by more than 5%; "
+                              f"it only passes because match.decimals is coarse")
+        return res
     except C.PathRefused as e:
         return {"id": cid, "ok": False, "code": e.code, "message": e.message, "expected": None, "found": None}
     except Fail as e:
@@ -234,7 +242,7 @@ def verify_claims(doc: Any, repo: str | Path, file: str = "claims.json") -> tupl
                                     FIXES["duplicate-id"]))
             continue
         seen.add(claim["id"])
-        res = check_claim(claim, Path(repo))
+        res = check_claim(claim, Path(repo), file if Path(file).is_file() else None)
         res["index"] = idx
         results.append(res)
     return results, errors
@@ -261,8 +269,10 @@ def run(claims_path: str, repo: str, as_json: bool = False, stream=None) -> int:
     results, errors = verify_claims(doc, repo_p, str(claims_path))
     errors = errors + failures_as_findings(results, str(claims_path))
     ok = not errors
+    warnings = [C.finding(str(claims_path), f"/claims/{r['index']}/match", "coarse-rounding", f"{r['id']}: {r['warning']}",
+                          "use a finer match.decimals") for r in results if r.get("warning")]
     if as_json:
-        C.emit_report(ok, errors, [], True, {"results": results}, stream=stream)
+        C.emit_report(ok, errors, warnings, True, {"results": results}, stream=stream)
     else:
         for e in errors:
             if e["rule"] in ("schema", "duplicate-id"):
@@ -273,6 +283,8 @@ def run(claims_path: str, repo: str, as_json: bool = False, stream=None) -> int:
             else:
                 print(f"FAIL {r['id']} {r['code']}: {r['message']}. Fix: {FIXES.get(r['code'], '')}",
                       file=stream or sys.stdout)
+        for w in warnings:
+            print(C.format_finding("WARN", w), file=stream or sys.stdout)
         if ok:
             print(f"OK: {len(results)} claim(s) verified", file=stream or sys.stdout)
     return C.EXIT_OK if ok else C.EXIT_FAIL

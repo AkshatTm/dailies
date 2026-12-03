@@ -42,4 +42,4 @@ Always: `claims` (ids used in this scene, may be empty), `transition_out` (`cut`
 
 Schema; unique ids; every referenced claim exists; durations sum; capture at most 10%, ai at most 20% and 5 s per ai scene; no consecutive fades; `to` and `keyframe_from` point at real scenes; `vo` at most 12 words; known components; StatCard by `claimId` only; number lock on `vo`, string and numeric `props`, `title.text`, an `ai` + `none` scene's `beat` and `end_card` text; each claim's `on_screen` has its display number and no other; model credit for colab and flow.
 
-Prop keys skipped by the number lock: `delay_s`, `stagger`, `fontSize`, `index` (layout) and `claimId`, `src`, `repoUrl` (identifiers).
+Skipped by the number lock: numeric values of `delay_s`, `stagger`, `fontSize`, `index`; `claimId` and `src` when they have no spaces; `repoUrl` only when it equals `end_card.repo_url` (which must be a URL); Flowchart `edges` index pairs; EndCard `credits` that are existing `ai.model_credit` names.

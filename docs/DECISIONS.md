@@ -9,3 +9,16 @@
 7. **Number lock scope.** Besides `vo` and `props`, it also scans `title.text`, the `beat` of `ai`+`none` scenes (shown as a card) and `end_card` text. Identifier keys `claimId`, `src`, `repoUrl` are skipped along with the layout keys.
 8. **Skill description rewording.** `dailies-plan` and `dailies-build` got a short "Not for ..." clause after trigger tuning (round 1 had one false trigger of build on "edit in Remotion Studio"; round 2 was 15/15 on-target and 0 false triggers for each skill, 3 runs per query, Sonnet).
 9. **Trigger eval harness.** skill-creator's run_eval.py uses select() on pipes and does not work on Windows, so `evals/skills/run_trigger_eval.py` replaces it. It calls the `claude` CLI and is not part of pytest or CI.
+10. **Voiceover word limit** is enforced by `validate.py` (rule 6), not the JSON Schema, so it reports its own rule code.
+11. **Stricter than the PRD (correctness review).** Each closes a way to get a wrong or unsourced number past the gate:
+    `display-affix`, `display-scale` (a scale other than 1 must be a recognised unit conversion), `display-rounding` (over 5%),
+    `weak-locator`, `self-citation`, unit/multiplier matching (`38k`, `38%`), vague plurals, StatCard labels that start with a unit,
+    short `model_credit`, URL check on `end_card.repo_url`, token redaction in reports and the dossier, and `.netrc`, `.npmrc`,
+    `.pypirc` added to the refused files. Warnings: `loose-match`, `coarse-rounding`.
+12. **Skip list narrowed.** Layout and identifier prop keys are skipped only when the value has the expected kind. Flowchart `edges`
+    and generated EndCard `credits` are skipped to avoid false failures.
+13. **Numbers use half-away-from-zero rounding** in both Python and TypeScript, with no thousands separators in displayed text.
+14. **Clips** are read from `<public-dir>/media/<scene-id>.mp4`; render with `--public-dir=.dailies/<slug>`.
+15. **Workspace override.** There is no global `--workdir` flag; every script takes explicit paths, so another folder is used by passing it.
+16. **zod** is pinned to 4.6.7, the version `@remotion/studio` 4.0.548 depends on.
+17. **Plugin icon** is not added (the PRD puts a logo in Phase 2); `claude plugin validate` passes with that one warning.

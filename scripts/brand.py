@@ -207,7 +207,7 @@ def fonts_from_code(repo: Path) -> tuple[list[tuple[str, str]], list[tuple[str, 
                 m = re.fullmatch(r"@fontsource(?:-variable)?/(.+)", dep)
                 if m:
                     fontsource.append((title_font(m.group(1)), f"package.json {dep}"))
-        except (ValueError, AttributeError):
+        except (ValueError, AttributeError, TypeError):
             pass
     nextfont: list[tuple[str, str]] = []
     for rel in find_files(repo, ("app", "src", "pages"), (".ts", ".tsx", ".js", ".jsx"), 40):

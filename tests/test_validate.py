@@ -71,7 +71,7 @@ def test_rule2_unknown_claim_reference():
 def test_rule2_unused_claim_is_warning_only():
     sb, cl = fresh()
     cl["claims"].append({"id": "c09", "on_screen": "7 things", "value": 7,
-                         "source": {"path": "README.md", "locator": {"kind": "regex", "value": "(7)"}},
+                         "source": {"path": "README.md", "locator": {"kind": "regex", "value": "handles (\\d+) things"}},
                          "match": {"kind": "exact"}})
     r, res = rules(sb, cl)
     assert r == set()
@@ -370,7 +370,7 @@ def test_rule8_end_card_numbers_rejected():
 
 def test_rule8_identifier_props_skipped():
     sb, cl = fresh()
-    scene(sb, "s09")["props"]["repoUrl"] = "github.com/example/tidewatch2"
+    scene(sb, "s09")["props"]["repoUrl"] = sb["end_card"]["repo_url"] = "github.com/example/tidewatch2"
     scene(sb, "s09")["props"]["src"] = "media/s09.mp4"
     assert "number-lock" not in rules(sb, cl)[0]
 

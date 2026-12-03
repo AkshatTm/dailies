@@ -24,7 +24,12 @@ THE EVIDENCE LOCK (the most important rules)
    Avoid loose uses of "one"/"two" ("one clear picture"); write "a single" instead.
    If a number is purely structural (e.g. "four stages"), list it in the scene's "exempt_numbers" as
    {"value": 4, "reason": "<why it needs no source>"}. Use this sparingly; every exemption is shown to the user.
-6. StatCard scenes use props {"claimId": "c01", "label": "..."} and never a literal number.
+6. Units must match. Do not write "38%", "38k" or "38x" unless that claim's display shows that unit. display.prefix and
+   display.suffix hold units only, never numbers. display.scale other than 1 must be a unit conversion: 100 with "%",
+   1000 with " ms", 0.001 with "k" or " s", 0.000001 with "M". Vague quantities ("thousands", "millions") need a claim too.
+7. A regex locator captures with \d+ and is anchored on surrounding words; never type the number into the pattern.
+   Never cite files under .dailies/ or the planning files themselves.
+8. StatCard scenes use props {"claimId": "c01", "label": "..."} and never a literal number.
 
 STORYBOARD RULES
 - 3 to 40 scenes; ids s01, s02...; durations sum to duration_s (+/- 0.5 s); each scene 1 to 20 s.

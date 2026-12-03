@@ -6,6 +6,10 @@ The kit lives in `${CLAUDE_PLUGIN_ROOT}/remotion-kit/`. In v0.1 only `npm run ty
 
 `Main-16x9` (1920x1080), `Main-1x1` (1080x1080), `Main-4x5` (1080x1350), `Main-9x16` (1080x1920) and `Animatic` (960x540). Input props are `{storyboard, claims, brand, mode}`; `mode` is `animatic` or `final`. Duration is `duration_s x fps`; 30 fps.
 
+## Clips
+
+Capture and AI clips are read from `media/<scene-id>.mp4` under Remotion's public folder, so add `--public-dir=<repo>/.dailies/<slug>` to final renders.
+
 ## Commands (run in `remotion-kit/`)
 
 Animatic:

@@ -390,6 +390,7 @@ def build_dossier(repo: str | Path, max_chars: int = 8000) -> str:
     while len(text) > max_chars and facts:
         facts = facts[:-1]
         text = render(sections, facts)
+    text = C.redact(text)
     if len(text) > max_chars:  # last resort: hard cut so the cap always holds
         text = text[: max_chars - 1].rstrip() + "…"
     return text

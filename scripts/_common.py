@@ -159,7 +159,28 @@ def schema_errors(instance: Any, schema_name: str, file: str) -> list[dict]:
 
 # --------------------------------------------------------------------------- path + secret safety
 
-SECRET_PATTERNS = (".env*", "*.pem", "*.key", "id_*", "*secret*", "*credentials*")
+SECRET_PATTERNS = (".env*", "*.pem", "*.key", "id_*", "*secret*", "*credentials*", ".netrc", ".npmrc", ".pypirc")
+
+# Dailies' own planning files can never be evidence: citing them would let a number prove itself.
+WORKSPACE_FILES = {"claims.json", "storyboard.json", "manifest.json", "dossier.md", "chat.md", "planner-paste.md"}
+
+_TOKEN_PREFIXED = re.compile(r"(?:hf_|sk-|ghp_|gho_|github_pat_|xox[abp]-|AKIA)[A-Za-z0-9_\-]{8,}")
+_TOKEN_LONG = re.compile(r"(?<![A-Za-z0-9_+=-])(?=[A-Za-z0-9_+=-]*[A-Za-z])(?=[A-Za-z0-9_+=-]*\d)[A-Za-z0-9_+=-]{32,}")
+
+
+def redact(text: str) -> str:
+    """Blank out token-like strings so a source value is never echoed into logs or the dossier."""
+    return _TOKEN_LONG.sub("[redacted]", _TOKEN_PREFIXED.sub("[redacted]", text))
+
+
+def is_self_citation(repo: str | Path | None, rel: str, claims_file: str | Path | None = None) -> bool:
+    """True if ``rel`` is inside .dailies/ or is a planning file sitting next to the claims file."""
+    parts = [p.lower() for p in re.split(r"[\\/]", str(rel)) if p and p != "."]
+    if ".dailies" in parts:
+        return True
+    if repo is None or claims_file is None or not parts or parts[-1] not in WORKSPACE_FILES:
+        return False
+    return (Path(repo) / rel).resolve().parent == Path(claims_file).resolve().parent
 
 
 def is_secret_name(name: str) -> bool:
@@ -309,7 +330,8 @@ _UNITS = {w: i for i, w in enumerate(
 _TENS = {w: 10 * i for i, w in enumerate(
     "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
 _SCALES = {"hundred": 100, "thousand": 10**3, "million": 10**6, "billion": 10**9, "trillion": 10**12}
-_SPECIAL = {"dozen": 12, "twice": 2, "thrice": 3}
+_SPECIAL = {"dozen": 12, "twice": 2, "thrice": 3, "dozens": 12, "hundreds": 100, "thousands": 10**3,
+            "millions": 10**6, "billions": 10**9}  # vague plurals are quantity claims too
 _NUMBER_WORDS = set(_UNITS) | set(_TENS) | set(_SCALES) | set(_SPECIAL)
 _WORD_TOKEN = re.compile(r"[A-Za-z]+")
 _TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?|[A-Za-z]+")
