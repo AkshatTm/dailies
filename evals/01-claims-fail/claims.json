@@ -1,0 +1,35 @@
+{
+  "version": "1",
+  "claims": [
+    {
+      "id": "c01",
+      "on_screen": "39 vessels in the area",
+      "value": 39,
+      "source": { "path": "eval_results/summary.json", "locator": { "kind": "json-pointer", "value": "/ais/vessels_in_window" } },
+      "match": { "kind": "exact" }
+    },
+    {
+      "id": "c02",
+      "on_screen": "94.2% scene accuracy",
+      "value": 0.942,
+      "source": { "path": "eval_results/summary.json", "locator": { "kind": "json-pointer", "value": "/scene_accuracy" } },
+      "match": { "kind": "rounded", "decimals": 3 },
+      "display": { "scale": 100, "decimals": 1, "suffix": "%" }
+    },
+    {
+      "id": "c03",
+      "on_screen": "112 ms median latency",
+      "value": 112,
+      "source": { "path": "eval_results/summary.json", "locator": { "kind": "json-pointer", "value": "/latency_ms/p50" } },
+      "match": { "kind": "exact" },
+      "display": { "suffix": " ms" }
+    },
+    {
+      "id": "c04",
+      "on_screen": "12 data feeds",
+      "value": 12,
+      "source": { "path": "README.md", "locator": { "kind": "regex", "value": "merges (\\d+) data feeds" } },
+      "match": { "kind": "exact" }
+    }
+  ]
+}

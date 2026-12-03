@@ -1,0 +1,5 @@
+{
+  "scene_accuracy": 0.942,
+  "ais": { "vessels_in_window": 38 },
+  "latency_ms": { "p50": 112, "p95": 240 }
+}
