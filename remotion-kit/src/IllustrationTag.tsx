@@ -1,22 +1,27 @@
 import React from 'react';
 import { useBrand } from './BrandContext';
+import { WEIGHT, useFonts } from './fonts';
+import { useScale } from './scale';
 
 export type IllustrationTagProps = { text?: string };
 
 export const IllustrationTag: React.FC<IllustrationTagProps> = ({ text = 'Illustration' }) => {
-  const { fonts, radius } = useBrand();
+  const { radius } = useBrand();
+  const fonts = useFonts();
+  const s = useScale();
   return (
     <div
       style={{
         position: 'absolute',
-        top: 24,
-        right: 24,
-        padding: '6px 14px',
-        borderRadius: radius,
+        top: 32 * s,
+        right: 32 * s,
+        padding: `${8 * s}px ${18 * s}px`,
+        borderRadius: radius * s,
         backgroundColor: 'rgba(0, 0, 0, 0.65)',
         color: '#FFFFFF',
         fontFamily: fonts.body,
-        fontSize: 24,
+        fontWeight: WEIGHT.label,
+        fontSize: 30 * s,
       }}
     >
       {text}

@@ -10,7 +10,7 @@ Rule codes (section 6 of the PRD): schema, duplicate-id, unknown-claim, unused-c
 capture-share, ai-share, ai-shot-length, consecutive-fade, bad-reference, vo-too-long, unknown-component,
 statcard-literal, statcard-claim, number-lock, exempt-reason, exempt-invalid, on-screen-number, model-credit,
 claim-path, self-citation, weak-locator, display-affix, display-scale,
-display-rounding, end-card-url, extract-missing.
+display-rounding, end-card-url, screenshot, extract-missing.
 """
 from __future__ import annotations
 
@@ -26,7 +26,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _common as C  # noqa: E402
 
 KIT_COMPONENTS = ("Flowchart", "StatCard", "KineticTitle", "ClipSlot", "IllustrationTag", "Captions", "EndCard",
-                  "Placeholder")
+                  "Placeholder", "Screenshot")
+SCREENSHOT_KEYS = {"src", "pan", "fit"}
+SCREENSHOT_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
 STATCARD_KEYS = {"claimId", "label", "showSource"}
 # Prop keys the number lock may skip, and only when the value really is what the key says.
 LAYOUT_KEYS = {"delay_s", "stagger", "fontSize", "index"}  # numeric values only
@@ -41,19 +43,24 @@ SCALE_SUFFIXES = {
     Decimal("0.001"): ("k", "K", "s", "KB", "kB"),
     Decimal("0.000001"): ("M", "s", "MB", "million"),
     Decimal("0.000000001"): ("B", "G", "s", "GB", "billion"),
+    Decimal("0.00001"): ("lakh",),
+    Decimal("0.0000001"): ("crore", "Cr"),
 }
 
 # A unit or multiplier written right after a number must also be part of how the claim is displayed.
 _MARKED = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s?(%|percent\b|[x\u00d7](?![A-Za-z])|times\b|[kK](?![A-Za-z])|"
-                     r"M(?![A-Za-z])|B(?![A-Za-z])|thousand\b|million\b|billion\b)")
+                     r"M(?![A-Za-z])|B(?![A-Za-z])|thousand\b|million\b|billion\b|lakh\b|crore\b)")
 _MARKER_FAMILY = {"%": ("%", "percent"), "percent": ("%", "percent"), "x": ("x", "\u00d7", "times"),
                   "\u00d7": ("x", "\u00d7", "times"), "times": ("x", "\u00d7", "times"), "k": ("k", "K", "thousand"),
                   "K": ("k", "K", "thousand"), "thousand": ("k", "K", "thousand"), "M": ("M", "million"),
-                  "million": ("M", "million"), "B": ("B", "billion"), "billion": ("B", "billion")}
+                  "million": ("M", "million"), "B": ("B", "billion"), "billion": ("B", "billion"),
+                  "lakh": ("lakh",), "crore": ("crore", "Cr")}
 _LEADING_UNIT = re.compile(r"^\s*(%|percent\b|[x\u00d7](?![A-Za-z])|times\b|[kK](?![A-Za-z])|M(?![A-Za-z])|"
-                           r"B(?![A-Za-z])|thousand\b|million\b|billion\b)")
-_SCALE_WORD_VALUES = {"thousand": Decimal(10**3), "million": Decimal(10**6), "billion": Decimal(10**9)}
+                           r"B(?![A-Za-z])|thousand\b|million\b|billion\b|lakh\b|crore\b)")
+_SCALE_WORD_VALUES = {"thousand": Decimal(10**3), "million": Decimal(10**6), "billion": Decimal(10**9),
+                      "lakh": Decimal(10**5), "crore": Decimal(10**7)}
 MAX_VO_WORDS = 12
+_VAGUE = re.compile(r"\b(dozens|hundreds|thousands|millions|billions|lakhs|crores)\b", re.I)
 
 
 def _scene_path(i: int, *rest: str) -> str:
@@ -104,6 +111,34 @@ def _is_edge_list(value: Any) -> bool:
         for e in value)
 
 
+def screenshot_problem(props: dict, repo: str | Path | None) -> str | None:
+    """Why a Screenshot's props are not usable, or None. The image is shown as is, so only the file is checked."""
+    extra = set(props) - SCREENSHOT_KEYS
+    if extra:
+        return f"unknown Screenshot prop(s): {', '.join(sorted(extra))}"
+    src = props.get("src")
+    problem = C.lexical_path_problem(src)
+    if problem:
+        return f"src {src!r}: {problem}"
+    if C.is_secret_relpath(src):
+        return f"src {src!r} is a secret-like file"
+    if ".dailies" in [p.lower() for p in re.split(r"[\\/]", src)]:
+        return f"src {src!r} is inside .dailies/; use a screenshot kept in the project"
+    if not src.lower().endswith(SCREENSHOT_SUFFIXES):
+        return f"src {src!r} is not a PNG, JPG or WebP file"
+    if props.get("pan", "in") not in ("none", "in", "left", "right"):
+        return "pan must be none, in, left or right"
+    if props.get("fit", "contain") not in ("contain", "cover"):
+        return "fit must be contain or cover"
+    if repo is not None:
+        try:
+            if not C.safe_resolve(repo, src).is_file():
+                return f"src {src!r} does not exist in the repo"
+        except C.PathRefused as e:
+            return e.message
+    return None
+
+
 def scene_props_to_check(scene: dict, credits: set[str]) -> dict:
     """Props minus structural values the kit never draws as numbers (Flowchart edges, generated EndCard credits)."""
     props = dict(scene["props"])
@@ -112,6 +147,9 @@ def scene_props_to_check(scene: dict, credits: set[str]) -> dict:
         del props["edges"]
     if comp == "EndCard" and isinstance(props.get("credits"), list) and all(c in credits for c in props["credits"]):
         del props["credits"]  # the renderer builds credits from ai.model_credit
+    if comp == "Screenshot":  # src is a file path (checked by screenshot_problem), pan and fit are fixed words
+        for key in SCREENSHOT_KEYS:
+            props.pop(key, None)
     if comp == "Placeholder" and re.fullmatch(r"s[0-9]{2,3}", str(props.get("sceneId", ""))):
         del props["sceneId"]
     return props
@@ -328,9 +366,22 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
                         f"StatCard claimId {cid} is not listed in scene {s['id']}'s claims",
                         "add the id to the scene's claims array")
 
+    for i, s in enumerate(scenes):
+        if s.get("component") == "Screenshot" and s["source"] == "remotion":
+            problem = screenshot_problem(s["props"], repo)
+            if problem:
+                err(sb_file, _scene_path(i, "props"), "screenshot", f"scene {s['id']}: {problem}",
+                    "use props {src: <repo path to an image>, pan?, fit?}")
+
     # ---- rule 8: the number lock
     repo_url = sb["end_card"]["repo_url"]
     credits = {s["ai"]["model_credit"] for s in scenes if s.get("ai", {}).get("model_credit")}
+    for track in ("voiceover", "music"):
+        credit = sb.get(track, {}).get("model_credit")
+        if credit is not None and ("%" in credit or len(credit) > MAX_CREDIT_CHARS):
+            err(sb_file, f"/{track}/model_credit", "model-credit",
+                f"model_credit {credit!r} is shown unchecked on the end card, so it may only be a short model name",
+                "give just the model's name")
     if not _URL.match(repo_url):
         err(sb_file, "/end_card/repo_url", "end-card-url", f"{repo_url!r} is not a URL", "give the repository URL")
     for i, s in enumerate(scenes):
@@ -373,6 +424,11 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
                 seen_in_fields.append(n)
                 if C.number_in(n, allowed) or C.number_in(n, exempt):
                     continue
+                vague = _VAGUE.search(val) if isinstance(val, str) else None
+                if vague and C.number_in(n, C.find_numbers(vague.group(0))):
+                    err(sb_file, path, "number-lock", f"vague quantity '{vague.group(0)}' in scene {s['id']}",
+                        "rephrase, or add a claim for the exact number")
+                    continue
                 err(sb_file, path, "number-lock",
                     f"number {C.fmt_num(n)} in scene {s['id']} is not the display number of any claim on this scene",
                     "add a claim for it and list the claim on the scene, or add it to exempt_numbers with a reason")
@@ -383,7 +439,8 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
                                               f"exempt number {C.fmt_num(n)} does not appear in scene {s['id']}",
                                               "remove the exemption"))
     end = sb["end_card"]
-    for path, val in [("/end_card/cta", end["cta"])] + [(f"/end_card/team/{k}", t) for k, t in enumerate(end["team"])]:
+    end_texts = [("/end_card/cta", end["cta"]), ("/end_card/disclaimer", end.get("disclaimer", ""))]
+    for path, val in end_texts + [(f"/end_card/team/{k}", t) for k, t in enumerate(end["team"])]:
         if numbers_of(val):
             err(sb_file, path, "number-lock",
                 f"end_card text {val!r} contains a number, which cannot be sourced there",

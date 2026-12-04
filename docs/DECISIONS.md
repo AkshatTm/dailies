@@ -39,3 +39,14 @@
 29. **The 8-rows-per-file cap applies to data files; the README gets up to 24 rows**, one per distinct value, so both 13 and 29,677 survive.
 30. **The dossier gained an Images section** (screenshots, `final/` first) so a planner never guesses a Screenshot path.
 31. **README capture group is `\d[\d,]*(?:\.\d+)?`** with `\W+` between anchor words, so bold marks, brackets and table pipes do not break a pattern.
+32. **Inter is bundled as the variable font from rsms/inter v4.1** (`remotion-kit/public/fonts/inter.woff2`, sha256 693b77d4f32ee9b8bfc995589b5fad5e99adf2832738661f5402f9978429a8e3, OFL): renders must not depend on the network.
+33. **Default decimals are the exact decimals of `value x scale`**, so a claim never shows more or less precision than the repo holds.
+34. **Indian digit grouping parses, and lakh and crore are number words**, so `1,50,000` and "29 crore" cannot slip past the lock.
+35. **`render.py setup` also runs `remotion browser ensure`**: the first render failed on a stalled browser download after 14 minutes.
+36. **Audio and clips are listed in props** (clip length read from the mp4 header), clips are muted and music loops: no system ffprobe is needed.
+37. **The font is copied to `<workdir>/fonts/`** because the workdir is Remotion's public folder; skills keep it out of git.
+38. **Stills may render without audio**: a thumbnail has no sound.
+39. **A Screenshot with no `fit` sweeps across the page in portrait frames**: a wide page shrunk into 9:16 was unreadable.
+40. **Components read the scene length from `SceneFramesContext`**: `useVideoConfig()` reports the whole video inside a Sequence, so the v0.1.0 Flowchart zoom never ran.
+41. **The Flowchart fades the other nodes while it zooms**, so a box cut by the frame edge is not read as broken text.
+42. **`docs/REVIEW-v0.1.0.md` was not available**: findings were taken from PHASE2.md's own descriptions; R14 is unaddressed because it is not described there.

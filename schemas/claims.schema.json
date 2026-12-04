@@ -67,7 +67,8 @@
           "additionalProperties": false,
           "properties": {
             "scale": { "type": "number", "default": 1 },
-            "decimals": { "type": "integer", "minimum": 0, "maximum": 12, "default": 0 },
+            "decimals": { "type": "integer", "minimum": 0, "maximum": 12 },
+            "grouping": { "enum": ["none", "intl", "indian"], "default": "none" },
             "prefix": { "type": "string" },
             "suffix": { "type": "string" }
           }

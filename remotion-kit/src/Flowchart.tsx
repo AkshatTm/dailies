@@ -1,18 +1,25 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import { useBrand } from './BrandContext';
+import { WEIGHT, useFonts } from './fonts';
+import { useScale } from './scale';
+import { useSceneFrames } from './sceneFrames';
 
 export type FlowchartProps = { nodes: string[]; edges?: [number, number][]; focus?: string };
 
 export const Flowchart: React.FC<FlowchartProps> = ({ nodes, edges, focus }) => {
   const frame = useCurrentFrame();
-  const { fps, width, height, durationInFrames } = useVideoConfig();
-  const { colors, fonts, radius } = useBrand();
+  const { fps, width, height } = useVideoConfig();
+  const durationInFrames = useSceneFrames();
+  const { colors, radius } = useBrand();
+  const fonts = useFonts();
+  const s = useScale();
   const links: [number, number][] = edges ?? nodes.slice(1).map((_, i) => [i, i + 1]);
   const vertical = height > width;
   const point = (i: number) => {
     const t = (i + 0.5) / nodes.length;
-    return vertical ? { x: width / 2, y: height * t } : { x: width * t, y: height / 2 };
+    // the vertical chain stops above the caption area
+    return vertical ? { x: width / 2, y: height * 0.82 * t } : { x: width * t, y: height / 2 };
   };
   const zoom = focus
     ? interpolate(frame, [durationInFrames * 0.6, durationInFrames], [1, 1.5], {
@@ -20,6 +27,8 @@ export const Flowchart: React.FC<FlowchartProps> = ({ nodes, edges, focus }) => 
         extrapolateRight: 'clamp',
       })
     : 1;
+  // as the camera closes in, the other nodes fade so a box cut by the frame edge reads as background
+  const faded = 1 - (zoom - 1) * 1.7;
   const focusIndex = focus ? nodes.indexOf(focus) : -1;
   const origin = focusIndex >= 0 ? point(focusIndex) : { x: width / 2, y: height / 2 };
   const appear = (i: number) =>
@@ -27,7 +36,8 @@ export const Flowchart: React.FC<FlowchartProps> = ({ nodes, edges, focus }) => 
       extrapolateLeft: 'clamp',
       extrapolateRight: 'clamp',
     });
-  const boxWidth = Math.min(280, (vertical ? width * 0.6 : width / nodes.length) * 0.85);
+  const boxWidth = Math.min(420 * s, (vertical ? width * 0.8 : width / nodes.length) * 0.85);
+  const boxHeight = 128 * s;
   return (
     <AbsoluteFill style={{ backgroundColor: colors.bg }}>
       <AbsoluteFill style={{ transform: `scale(${zoom})`, transformOrigin: `${origin.x}px ${origin.y}px` }}>
@@ -40,8 +50,8 @@ export const Flowchart: React.FC<FlowchartProps> = ({ nodes, edges, focus }) => 
               x2={point(b).x}
               y2={point(b).y}
               stroke={colors.muted}
-              strokeWidth={4}
-              opacity={appear(b)}
+              strokeWidth={4 * s}
+              opacity={appear(b) * faded}
             />
           ))}
         </svg>
@@ -51,20 +61,21 @@ export const Flowchart: React.FC<FlowchartProps> = ({ nodes, edges, focus }) => 
             style={{
               position: 'absolute',
               left: point(i).x - boxWidth / 2,
-              top: point(i).y - 40,
+              top: point(i).y - boxHeight / 2,
               width: boxWidth,
-              height: 80,
+              height: boxHeight,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               textAlign: 'center',
               backgroundColor: colors.bg,
-              border: `3px solid ${node === focus ? colors.accent : colors.muted}`,
-              borderRadius: radius,
+              border: `${3 * s}px solid ${node === focus ? colors.accent : colors.muted}`,
+              borderRadius: radius * s,
               color: colors.fg,
               fontFamily: fonts.body,
-              fontSize: 28,
-              opacity: appear(i),
+              fontWeight: WEIGHT.label,
+              fontSize: 34 * s,
+              opacity: appear(i) * (node === focus ? 1 : faded),
             }}
           >
             {node}

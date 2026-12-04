@@ -26,6 +26,7 @@
     },
     "radius": { "type": "number", "minimum": 0, "maximum": 48 },
     "logo": { "type": ["string", "null"] },
+    "fonts_override": { "type": "boolean", "default": false },
     "sources": {
       "type": "object", "additionalProperties": false,
       "required": ["colors", "fonts", "radius", "logo"],

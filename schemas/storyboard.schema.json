@@ -22,12 +22,18 @@
     "voiceover": {
       "type": "object", "additionalProperties": false,
       "required": ["mode"],
-      "properties": { "mode": { "enum": ["own", "tts", "none"] }, "voice": { "type": "string" } }
+      "properties": {
+        "mode": { "enum": ["own", "tts", "none"] }, "voice": { "type": "string" },
+        "model_credit": { "type": "string", "maxLength": 60 }
+      }
     },
     "music": {
       "type": "object", "additionalProperties": false,
       "required": ["mode"],
-      "properties": { "mode": { "enum": ["none", "library", "generated"] }, "path": { "type": "string" } },
+      "properties": {
+        "mode": { "enum": ["none", "library", "generated"] }, "path": { "type": "string" },
+        "model_credit": { "type": "string", "maxLength": 60 }
+      },
       "default": { "mode": "none" }
     },
     "end_card": {
@@ -36,7 +42,8 @@
       "properties": {
         "repo_url": { "type": "string" },
         "team": { "type": "array", "items": { "type": "string" } },
-        "cta": { "type": "string" }
+        "cta": { "type": "string" },
+        "disclaimer": { "type": "string", "maxLength": 120 }
       }
     },
     "scenes": { "type": "array", "minItems": 3, "maxItems": 40, "items": { "$ref": "#/$defs/scene" } }
@@ -79,6 +86,7 @@
           "properties": { "text": { "type": "string" }, "style": { "type": "string" } }
         },
         "vo": { "type": "string" },
+        "sfx": { "type": "string", "maxLength": 120 },
         "claims": { "type": "array", "items": { "type": "string", "pattern": "^c[0-9]{2,3}$" } },
         "exempt_numbers": {
           "type": "array",

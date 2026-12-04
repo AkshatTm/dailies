@@ -12,21 +12,26 @@ Field-by-field guide to `storyboard.json` (schema: `schemas/storyboard.schema.js
 | `fps` | Optional, default 30. |
 | `formats` | Any of `16:9`, `1:1`, `4:5`, `9:16`. LinkedIn feeds favour `1:1` or `4:5`; shorts favour `9:16`. |
 | `style` | `mood` (a few words) and `brand` (path to `brand.json`, relative to the workspace). |
-| `voiceover` | `mode`: `own` (default), `tts` or `none`; optional `voice`. |
-| `music` | Optional: `none`, `library` or `generated`, with `path`. |
-| `end_card` | `repo_url`, `team` (names), `cta`. These strings may not contain numbers. |
+| `voiceover` | `mode`: `own` (default), `tts` or `none`; optional `voice`, `model_credit` (default `Kokoro-82M` for `tts`). |
+| `music` | Optional: `none`, `library` or `generated`; `path` relative to the workdir (default `media/music.wav`), `model_credit`. |
+| `end_card` | `repo_url`, `team` (names), `cta`, optional `disclaimer`. These strings may not contain numbers. |
 | `scenes` | 3 to 40 scenes. |
 
 ## Scene
 
 `id` (`s01`...), `beat` (at most 120 characters; what the viewer should understand), `duration_s`, `source`, then the field that source requires:
 
-- `remotion`: `component` plus `props`. Components: Flowchart (`nodes`, optional `edges`, `focus`), StatCard (`claimId`, `label`, optional `showSource`), KineticTitle (`text`, optional `style`), ClipSlot (`src`, `fit`, `illustration`), IllustrationTag, Captions (`srt`), EndCard (`repoUrl`, `team`, `cta`, `credits`), Placeholder.
+- `remotion`: `component` plus `props`. Components: Flowchart (`nodes`, optional `edges`, `focus`), StatCard (`claimId`, `label`, optional `showSource`), KineticTitle (`text`, optional `style`), Screenshot (`src`, optional `pan`, `fit`; leave `fit` out so 9:16 sweeps across a wide page), ClipSlot (`src` relative to the workdir, `fit`, `illustration`), IllustrationTag, Captions (`srt`), EndCard (`repoUrl`, `team`, `cta`, `credits`), Placeholder.
 - `capture`: `tool` (`ultrademo` or `playwright-recording`), `url`, `actions` (plain steps like "click Alerts tab").
 - `ai`: `engine` (`colab`, `flow`, `none`), `prompt`, `keyframe_from` (scene id or null), optional `seed`, `model_credit` (required for `colab` and `flow`). With `none` the build shows a KineticTitle card with the scene's beat, so the beat is number-checked.
 - `title`: `text` and `style` (`type`, `scramble` or `fade-up`).
 
-Always: `claims` (ids used in this scene, may be empty), `transition_out` (`cut`, `match-cut`, `zoom-into`, `whip-pan`, `wipe`, `fade`; optional `to`, `target`). Optional: `vo`, `exempt_numbers`.
+Always: `claims` (ids used in this scene, may be empty), `transition_out` (`cut`, `match-cut`, `zoom-into`, `whip-pan`, `wipe`, `fade`; optional `to`, `target`). Optional: `vo`, `exempt_numbers`, `sfx` (a short description for a generated sound effect).
+
+## Audio files
+
+`render.py` picks these up from the workdir: `media/vo/<scene-id>.wav` or `.mp3` (or one take as `media/vo/full.wav`),
+`media/music.wav|mp3|m4a`, and `media/sfx/<scene-id>.wav`. Music ducks under speech and fades out at the end.
 
 ## Craft
 
@@ -40,6 +45,6 @@ Always: `claims` (ids used in this scene, may be empty), `transition_out` (`cut`
 
 ## Rules `validate.py` enforces
 
-Schema; unique ids; every referenced claim exists; durations sum; capture at most 10%, ai at most 20% and 5 s per ai scene; no consecutive fades; `to` and `keyframe_from` point at real scenes; `vo` at most 12 words; known components; StatCard by `claimId` only; number lock on `vo`, string and numeric `props`, `title.text`, an `ai` + `none` scene's `beat` and `end_card` text; each claim's `on_screen` has its display number and no other; model credit for colab and flow.
+Schema; unique ids; every referenced claim exists; durations sum; capture at most 10%, ai at most 20% and 5 s per ai scene; no consecutive fades; `to` and `keyframe_from` point at real scenes; `vo` at most 12 words; known components; StatCard by `claimId` only; a Screenshot `src` is an image that exists in the repo, outside `.dailies/`, and not a secret file; number lock on `vo`, string and numeric `props`, `title.text`, an `ai` + `none` scene's `beat` and `end_card` text; each claim's `on_screen` has its display number and no other; model credit for colab and flow.
 
-Skipped by the number lock: numeric values of `delay_s`, `stagger`, `fontSize`, `index`; `claimId` and `src` when they have no spaces; `repoUrl` only when it equals `end_card.repo_url` (which must be a URL); Flowchart `edges` index pairs; EndCard `credits` that are existing `ai.model_credit` names.
+Skipped by the number lock: numeric values of `delay_s`, `stagger`, `fontSize`, `index`; `claimId` and `src` when they have no spaces; `repoUrl` only when it equals `end_card.repo_url` (which must be a URL); Flowchart `edges` index pairs; EndCard `credits` that are existing `ai.model_credit` names; Screenshot `src`, `pan`, `fit` (numbers inside a screenshot are not claims, as with captures).

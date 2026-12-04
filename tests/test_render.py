@@ -37,12 +37,19 @@ def kit(tmp_path, monkeypatch):
         if cmd[:2] == ["npm", "ci"]:
             (Path(cwd) / R.CLI_JS).parent.mkdir(parents=True, exist_ok=True)
             (Path(cwd) / R.CLI_JS).write_text("", encoding="utf-8")
-        else:
+        elif cmd[2] != "browser":
             Path(cmd[5]).write_bytes(b"x")  # the output path
         return 0
 
     monkeypatch.setattr(R, "_run", fake_run)
     return calls
+
+
+def silence_off(work):
+    """The sample uses own voiceover; most tests here are not about audio."""
+    sb = json.loads((work / "storyboard.json").read_text(encoding="utf-8"))
+    sb["voiceover"]["mode"] = "none"
+    (work / "storyboard.json").write_text(json.dumps(sb), encoding="utf-8")
 
 
 def put_media(work, *names):
@@ -57,7 +64,8 @@ def test_setup_copies_the_kit_into_the_cache_and_installs_once(kit):
     assert (target / "src/Root.tsx").is_file() and (target / "sample/storyboard.json").is_file()
     assert (target / "package-lock.json").is_file() and not (target / "test").exists()
     R.setup()
-    assert [c[0][:2] for c in kit] == [["npm", "ci"]]  # second run does not reinstall
+    assert [c[0][0] for c in kit] == ["npm", "node"]  # install and browser download, once only
+    assert kit[1][0][2:] == ["browser", "ensure"]
     assert kit[0][1] == target
 
 
@@ -106,7 +114,7 @@ def test_repo_edit_after_planning_blocks_the_render(ws, kit, capsys):
     summary = ws.parent.parent / "eval_results/summary.json"
     summary.write_text(summary.read_text(encoding="utf-8").replace("38", "41"), encoding="utf-8")
     assert R.main(["video", "--workdir", str(ws), "--composition", "Animatic"]) == 1
-    assert len(kit) == 1  # only the install; Remotion never ran
+    assert len(kit) == 2  # only the install and browser download; Remotion never rendered
 
 
 def test_missing_media_is_listed(ws, capsys):
@@ -118,6 +126,7 @@ def test_missing_media_is_listed(ws, capsys):
 
 def test_video_uses_absolute_paths(ws, kit, monkeypatch, capsys):
     R.setup()
+    silence_off(ws)
     put_media(ws, "media/s04.mp4")
     monkeypatch.chdir(ws.parent.parent)
     assert R.main(["video", "--workdir", ".dailies/sample", "--composition", "Main-16x9"]) == 0
@@ -130,6 +139,7 @@ def test_video_uses_absolute_paths(ws, kit, monkeypatch, capsys):
 
 def test_still_scale_and_out_name(ws, kit):
     R.setup()
+    silence_off(ws)
     put_media(ws, "media/s04.mp4")
     base = ["still", "--workdir", str(ws), "--composition", "Main-16x9", "--frame", "30"]
     assert R.main(base + ["--out", "thumb.png", "--scale", "0.6667"]) == 0

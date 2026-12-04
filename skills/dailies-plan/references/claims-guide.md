@@ -29,12 +29,14 @@ Commas, `%` and currency symbols in the source text are stripped before comparin
 
 ## Display
 
-`display` controls how the stored value looks: `scale` (default 1), `decimals` (default 0), `prefix`, `suffix`. Display number = value x scale, rounded half-up to decimals. Worked examples:
+`display` controls how the stored value looks: `scale` (default 1), `decimals`, `grouping`, `prefix`, `suffix`. Display number = value x scale, rounded half-up to `decimals`; with no `decimals`, the exact stored precision is shown. `grouping`: `none` (default), `intl` (29,677) or `indian` (2,96,770). Worked examples:
 
 | Source value | display | On screen |
 | --- | --- | --- |
 | `0.942` | `{"scale": 100, "decimals": 1, "suffix": "%"}` | 94.2% |
 | `112` | `{"suffix": " ms"}` | 112 ms |
+| `29677` | `{"grouping": "intl"}` | 29,677 |
+| `0.774` | (none) | 0.774 |
 | `1500000` | `{"scale": 0.000001, "decimals": 1, "suffix": "M"}` | 1.5M |
 
 The claim's `on_screen` sentence must contain that display number (94.2) and no other number. Voiceover and props must use the display number too ("94.2 percent", not "about 94").
@@ -53,7 +55,7 @@ The claim's `on_screen` sentence must contain that display number (94.2) and no 
 | Rule code | What it rejects |
 | --- | --- |
 | `display-affix` | A number inside `prefix` or `suffix` |
-| `display-scale` | A `scale` that is not a unit conversion (100 `%`, 1000 `ms`, 0.001 `k`/`s`, 0.000001 `M`, 1e-9 `B`/`GB`) |
+| `display-scale` | A `scale` that is not a unit conversion (100 `%`, 1000 `ms`, 0.001 `k`/`s`, 0.000001 `M`, 1e-9 `B`/`GB`, 1e-5 `lakh`, 1e-7 `crore`) |
 | `display-rounding` | A displayed number more than 5% away from `value x scale` |
 | `weak-locator` | A regex like `(38)` that types the number and has no surrounding words |
 | `self-citation` | A source under `.dailies/` or a planning file next to `claims.json` |

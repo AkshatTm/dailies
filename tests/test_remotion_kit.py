@@ -22,7 +22,7 @@ def test_lockfile_committed_and_matches():
 
 def test_all_components_present():
     names = ("Flowchart", "StatCard", "KineticTitle", "ClipSlot", "IllustrationTag", "Captions", "EndCard",
-             "Placeholder")
+             "Placeholder", "Screenshot")
     for n in names + ("Root", "Video", "ClaimsContext", "BrandContext"):
         assert (KIT / "src" / f"{n}.tsx").exists(), n
     for n in ("types.ts", "format.ts", "transitions.ts", "index.ts"):

@@ -24,6 +24,7 @@ export const sceneSchema = z.object({
     .optional(),
   title: z.object({ text: z.string(), style: z.string() }).optional(),
   vo: z.string().optional(),
+  sfx: z.string().optional(),
   claims: z.array(z.string()),
   exempt_numbers: z.array(z.object({ value: z.union([z.number(), z.string()]), reason: z.string() })).optional(),
   transition_out: z.object({ type: transitionType, to: z.string().optional(), target: z.string().optional() }),
@@ -36,9 +37,24 @@ export const storyboardSchema = z.object({
   fps: z.number().int().optional(),
   formats: z.array(z.enum(['16:9', '1:1', '4:5', '9:16'])),
   style: z.object({ mood: z.string(), brand: z.string() }),
-  voiceover: z.object({ mode: z.enum(['own', 'tts', 'none']), voice: z.string().optional() }),
-  music: z.object({ mode: z.enum(['none', 'library', 'generated']), path: z.string().optional() }).optional(),
-  end_card: z.object({ repo_url: z.string(), team: z.array(z.string()), cta: z.string() }),
+  voiceover: z.object({
+    mode: z.enum(['own', 'tts', 'none']),
+    voice: z.string().optional(),
+    model_credit: z.string().optional(),
+  }),
+  music: z
+    .object({
+      mode: z.enum(['none', 'library', 'generated']),
+      path: z.string().optional(),
+      model_credit: z.string().optional(),
+    })
+    .optional(),
+  end_card: z.object({
+    repo_url: z.string(),
+    team: z.array(z.string()),
+    cta: z.string(),
+    disclaimer: z.string().optional(),
+  }),
   scenes: z.array(sceneSchema),
 });
 
@@ -63,6 +79,7 @@ export const claimSchema = z.object({
     .object({
       scale: z.number().optional(),
       decimals: z.number().int().optional(),
+      grouping: z.enum(['none', 'intl', 'indian']).optional(),
       prefix: z.string().optional(),
       suffix: z.string().optional(),
     })
@@ -77,16 +94,32 @@ export const brandSchema = z.object({
   fonts: z.object({ heading: z.string(), body: z.string(), mono: z.string() }),
   radius: z.number(),
   logo: z.string().nullable(),
+  fonts_override: z.boolean().optional(),
   sources: z.record(z.string(), z.unknown()),
 });
 
+const track = z.object({ src: z.string(), seconds: z.number().nullable() });
+
+// Files render.py found in the workdir. Paths are relative to the public folder (the workdir).
+export const assetsSchema = z.object({
+  voiceover: z.record(z.string(), track),
+  fullVoiceover: track.nullable(),
+  music: z.string().nullable(),
+  sfx: z.record(z.string(), z.string()),
+  clips: z.record(z.string(), z.number()),
+  duck: z.array(z.tuple([z.number(), z.number()])),
+  credits: z.array(z.string()),
+});
+
 export const videoPropsSchema = z.object({
+  assets: assetsSchema.optional(),
   storyboard: storyboardSchema,
   claims: claimsSchema,
   brand: brandSchema,
   mode: z.enum(['animatic', 'final']),
 });
 
+export type Assets = z.infer<typeof assetsSchema>;
 export type Scene = z.infer<typeof sceneSchema>;
 export type Storyboard = z.infer<typeof storyboardSchema>;
 export type Claim = z.infer<typeof claimSchema>;

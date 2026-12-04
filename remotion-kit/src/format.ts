@@ -4,6 +4,7 @@
 export type Display = {
   scale?: number;
   decimals?: number;
+  grouping?: 'none' | 'intl' | 'indian';
   prefix?: string;
   suffix?: string;
 };
@@ -48,17 +49,51 @@ const toFixedHalfUp = (d: Dec, decimals: number): string => {
 export const countUpFrames = (fps: number, sceneFrames: number): number =>
   Math.max(1, Math.min(Math.round(fps * 1.5), Math.floor(sceneFrames * 0.4)));
 
+// With no display.decimals, show value x scale exactly: strip trailing zeros of the product.
+const exactDecimals = (d: Dec): number => {
+  let { m, e } = d;
+  while (e < 0 && m % BigInt(10) === BigInt(0)) {
+    m = m / BigInt(10);
+    e += 1;
+  }
+  return Math.max(0, -e);
+};
+
+// Thousands separators: intl 296,770 or indian 2,96,770. Mirrors group_digits in scripts/_common.py.
+export const groupDigits = (fixed: string, grouping: Display['grouping']): string => {
+  if (grouping !== 'intl' && grouping !== 'indian') {
+    return fixed;
+  }
+  const match = /^(-?)(\d+)(\.\d+)?$/.exec(fixed);
+  if (!match || match[2].length <= 3) {
+    return fixed;
+  }
+  const [, sign, whole, frac = ''] = match;
+  const size = grouping === 'intl' ? 3 : 2;
+  let head = whole.slice(0, -3);
+  const parts = [whole.slice(-3)];
+  while (head.length > size) {
+    parts.unshift(head.slice(-size));
+    head = head.slice(0, -size);
+  }
+  parts.unshift(head);
+  return `${sign}${parts.join(',')}${frac}`;
+};
+
+// The plain number (no grouping), as the validator compares it.
 export const displayNumber = (claim: FormattableClaim): string | null => {
   if (typeof claim.value !== 'number') {
     return null;
   }
   const a = parse(claim.value);
   const b = parse(claim.display?.scale ?? 1);
-  return toFixedHalfUp({ m: a.m * b.m, e: a.e + b.e }, claim.display?.decimals ?? 0);
+  const product = { m: a.m * b.m, e: a.e + b.e };
+  return toFixedHalfUp(product, claim.display?.decimals ?? exactDecimals(product));
 };
 
 export const formatClaim = (claim: FormattableClaim): string => {
   const prefix = claim.display?.prefix ?? '';
   const suffix = claim.display?.suffix ?? '';
-  return `${prefix}${displayNumber(claim) ?? claim.value}${suffix}`;
+  const n = displayNumber(claim);
+  return `${prefix}${n === null ? claim.value : groupDigits(n, claim.display?.grouping)}${suffix}`;
 };

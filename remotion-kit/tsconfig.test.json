@@ -9,5 +9,5 @@
     "rootDir": ".",
     "outDir": ".test-dist"
   },
-  "files": ["src/format.ts", "src/srt.ts", "test/format.test.ts"]
+  "files": ["src/format.ts", "src/srt.ts", "src/audio.ts", "test/format.test.ts"]
 }

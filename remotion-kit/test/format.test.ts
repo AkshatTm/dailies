@@ -3,6 +3,7 @@ import { strict as assert } from 'assert';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { buildSrt } from '../src/srt';
+import { musicVolume } from '../src/audio';
 import { countUpFrames, displayNumber, formatClaim, type Display } from '../src/format';
 
 type Vector = { name: string; value: number | string; display: Display | null; text: string; number: string | null };
@@ -39,5 +40,12 @@ for (const v of srtVectors) {
   assert.equal(buildSrt(v.scenes), v.srt, v.name);
 }
 console.log(`srt vectors: ${srtVectors.length} passed`);
+
+// the mix: full music, ducked under speech, faded out in the last second
+assert.equal(musicVolume(1, 60, []), 0.25);
+assert.ok(Math.abs(musicVolume(5, 60, [[4, 6]]) - 0.08) < 1e-9);
+assert.ok(musicVolume(3.9, 60, [[4, 6]]) < 0.25 && musicVolume(3.9, 60, [[4, 6]]) > 0.08);
+assert.equal(musicVolume(60, 60, []), 0);
+assert.ok(Math.abs(musicVolume(59.5, 60, []) - 0.125) < 1e-9);
 
 console.log(`format vectors: ${vectors.length} passed`);

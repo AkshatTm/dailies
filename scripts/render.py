@@ -15,12 +15,15 @@ Exit codes: 0 ok, 1 gate failure, missing media or render failure, 2 usage or I/
 from __future__ import annotations
 
 import argparse
+import copy
 import hashlib
 import math
 import os
 import shutil
+import struct
 import subprocess
 import sys
+import wave
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -92,6 +95,10 @@ def setup(quiet: bool = False) -> Path:
     if _run([_tool("npm"), "ci", "--no-audit", "--no-fund"], target, quiet) != 0:
         raise RenderFailed([C.finding(str(target), "/", "npm-ci", "npm ci failed in the kit cache",
                                       "read the npm output above, then run `render.py setup` again")])
+    # fetch Remotion's headless browser now, so the first render does not look stuck on a large download
+    if _run([_tool("node"), str(target / CLI_JS), "browser", "ensure"], target, quiet) != 0:
+        raise RenderFailed([C.finding(str(target), "/", "browser", "could not download Remotion's headless browser",
+                                      "check the connection, then run `render.py setup` again")])
     marker.write_text(lock, encoding="utf-8")
     return target
 
@@ -151,7 +158,137 @@ class Workspace:
             return False
 
 
-def missing_media(ws: Workspace, mode: str) -> list[str]:
+# --------------------------------------------------------------------------- assets
+
+AUDIO_SUFFIXES = (".wav", ".mp3")
+MUSIC_SUFFIXES = (".wav", ".mp3", ".m4a")
+FONT = KIT_SOURCE / "public" / "fonts"
+DEFAULT_CREDITS = {"voiceover": "Kokoro-82M", "music": "ACE-Step 1.5", "sfx": "Stable Audio Open"}
+
+
+def audio_seconds(path: Path) -> float | None:
+    """Length of a PCM WAV; None when it cannot be read with the standard library (for example mp3)."""
+    if path.suffix.lower() != ".wav":
+        return None
+    try:
+        with wave.open(str(path), "rb") as w:
+            return w.getnframes() / w.getframerate()
+    except (wave.Error, EOFError, ZeroDivisionError):
+        return None
+
+
+def mp4_seconds(path: Path) -> float | None:
+    """Duration from the MP4 ``moov/mvhd`` box, or None if it is not there."""
+    with path.open("rb") as f:
+        end = path.stat().st_size
+        pos = 0
+        while pos + 8 <= end:
+            f.seek(pos)
+            size, kind = struct.unpack(">I4s", f.read(8))
+            header = 8
+            if size == 1:
+                size, header = struct.unpack(">Q", f.read(8))[0], 16
+            elif size == 0:
+                size = end - pos
+            if size < header:
+                return None
+            if kind == b"moov":
+                pos, end = pos + header, pos + size  # look inside
+                continue
+            if kind == b"mvhd":
+                version = f.read(1)[0]
+                f.read(3)
+                if version == 1:
+                    f.read(16)
+                    scale, duration = struct.unpack(">IQ", f.read(12))
+                else:
+                    f.read(8)
+                    scale, duration = struct.unpack(">II", f.read(8))
+                return duration / scale if scale else None
+            pos += size
+    return None
+
+
+def _first(ws: Workspace, stem: str, suffixes: tuple[str, ...]) -> str | None:
+    return next((stem + s for s in suffixes if ws.has_file(stem + s)), None)
+
+
+def _music_path(ws: Workspace) -> str | None:
+    music = ws.storyboard.get("music") or {}
+    if music.get("mode", "none") == "none":
+        return None
+    if music.get("path"):
+        return str(music["path"])
+    return _first(ws, "media/music", MUSIC_SUFFIXES) or "media/music.wav"
+
+
+def collect_assets(ws: Workspace) -> dict:
+    """The audio and clip files present in the workdir, with the stretches where music must duck."""
+    sb = ws.storyboard
+    voiced = sb["voiceover"]["mode"] != "none"
+    voice: dict[str, dict] = {}
+    sfx: dict[str, str] = {}
+    clips: dict[str, float] = {}
+    duck: list[list[float]] = []
+    full = None
+    if voiced:
+        rel = _first(ws, "media/vo/full", AUDIO_SUFFIXES)
+        if rel:
+            full = {"src": rel, "seconds": audio_seconds(ws.dir / rel)}
+    start = 0.0
+    for s in sb["scenes"]:
+        duration = float(s["duration_s"])
+        rel = _first(ws, f"media/vo/{s['id']}", AUDIO_SUFFIXES) if voiced and not full else None
+        if rel:
+            seconds = audio_seconds(ws.dir / rel)
+            voice[s["id"]] = {"src": rel, "seconds": seconds}
+            duck.append([start, start + min(duration, seconds or duration)])
+        elif full and s.get("vo"):
+            duck.append([start, start + duration])
+        effect = _first(ws, f"media/sfx/{s['id']}", AUDIO_SUFFIXES)
+        if effect:
+            sfx[s["id"]] = effect
+        clip = None
+        if s["source"] == "capture" or (s["source"] == "ai" and s["ai"]["engine"] in ("colab", "flow")):
+            clip = f"media/{s['id']}.mp4"
+        elif s["source"] == "remotion" and s["component"] == "ClipSlot":
+            clip = str(s["props"].get("src", ""))
+        if clip and ws.has_file(clip):
+            seconds = mp4_seconds(ws.dir / clip)
+            if seconds:
+                clips[s["id"]] = seconds
+        start += duration
+    music = _music_path(ws)
+    if music and not ws.has_file(music):
+        music = None
+    credits = []
+    if (voice or full) and sb["voiceover"]["mode"] == "tts":
+        credits.append("Voice: " + sb["voiceover"].get("model_credit", DEFAULT_CREDITS["voiceover"]))
+    if music and sb["music"]["mode"] == "generated":
+        credits.append("Music: " + sb["music"].get("model_credit", DEFAULT_CREDITS["music"]))
+    if sfx:
+        credits.append("Sound effects: " + DEFAULT_CREDITS["sfx"])
+    return {"voiceover": voice, "fullVoiceover": full, "music": music, "sfx": sfx, "clips": clips, "duck": duck,
+            "credits": credits}
+
+
+def prepare_public(ws: Workspace) -> dict:
+    """Copy the font and screenshots into the workdir (Remotion's public folder). Returns the storyboard to render."""
+    (ws.dir / "fonts").mkdir(exist_ok=True)
+    shutil.copy(FONT / "inter.woff2", ws.dir / "fonts" / "inter.woff2")
+    shutil.copy(FONT / "OFL.txt", ws.dir / "fonts" / "OFL.txt")
+    sb = copy.deepcopy(ws.storyboard)
+    for s in sb["scenes"]:
+        if s["source"] == "remotion" and s["component"] == "Screenshot":
+            source = C.safe_resolve(ws.repo, s["props"]["src"])  # the gate has already checked it exists
+            rel = f"media/img/{s['id']}{source.suffix.lower()}"
+            (ws.dir / "media" / "img").mkdir(parents=True, exist_ok=True)
+            shutil.copy(source, ws.dir / rel)
+            s["props"]["src"] = rel
+    return sb
+
+
+def missing_media(ws: Workspace, mode: str, allow_silent: bool = False) -> list[str]:
     """Files (relative to the workdir) the storyboard needs for this mode and that do not exist."""
     if mode == "animatic":
         return []  # the animatic draws placeholders
@@ -161,12 +298,22 @@ def missing_media(ws: Workspace, mode: str) -> list[str]:
             needed.append(f"media/{s['id']}.mp4")
         elif s["source"] == "remotion" and s["component"] == "ClipSlot":
             needed.append(str(s["props"].get("src", "")))
-    return [n for n in needed if not ws.has_file(n)]
+    missing = [n for n in needed if not ws.has_file(n)]
+    if not allow_silent:
+        if ws.storyboard["voiceover"]["mode"] != "none" and not _first(ws, "media/vo/full", AUDIO_SUFFIXES):
+            missing += [f"media/vo/{s['id']}.wav" for s in ws.storyboard["scenes"]
+                        if s.get("vo") and not _first(ws, f"media/vo/{s['id']}", AUDIO_SUFFIXES)]
+        music = _music_path(ws)
+        if music and not ws.has_file(music):
+            missing.append(music)
+    return missing
 
 
 def write_props(ws: Workspace, mode: str) -> Path:
     ws.gate()
-    props = {"storyboard": ws.storyboard, "claims": ws.claims, "brand": ws.brand(), "mode": mode}
+    brand = ws.brand()
+    props = {"storyboard": prepare_public(ws), "claims": ws.claims, "brand": brand, "mode": mode,
+             "assets": collect_assets(ws)}
     path = ws.out / "props.json"
     C.write_json_atomic(path, props)
     return path
@@ -175,18 +322,18 @@ def write_props(ws: Workspace, mode: str) -> Path:
 # --------------------------------------------------------------------------- render
 
 
-def _check_media(ws: Workspace, mode: str) -> None:
-    missing = missing_media(ws, mode)
+def _check_media(ws: Workspace, mode: str, allow_silent: bool = False) -> None:
+    missing = missing_media(ws, mode, allow_silent)
     if missing:
         raise RenderFailed([C.finding(str(ws.dir), "/" + m, "missing-media", f"missing file: {m}",
                                       "produce it, then render again") for m in missing])
 
 
 def render(ws: Workspace, kind: str, composition: str, out: Path, extra: list[str], quiet: bool = False,
-           browser: str | None = None) -> Path:
+           browser: str | None = None, allow_silent: bool = False) -> Path:
     mode = "animatic" if composition == "Animatic" else "final"
     props = write_props(ws, mode)
-    _check_media(ws, mode)
+    _check_media(ws, mode, allow_silent or kind == "still")  # a still has no sound
     kit = require_kit()
     cmd = [_tool("node"), str(kit / CLI_JS), kind, "src/index.ts", composition, str(out), f"--props={props}",
            f"--public-dir={ws.dir}", *extra]
@@ -245,6 +392,9 @@ def main(argv: list[str] | None = None) -> int:
     for name in ("video", "still"):
         sub.choices[name].add_argument("--composition", required=True, choices=list(COMPOSITIONS))
         sub.choices[name].add_argument("--browser-executable")
+    for name in ("props", "video"):
+        sub.choices[name].add_argument("--allow-silent", action="store_true",
+                                       help="render even if voiceover or music files are missing")
     still = sub.choices["still"]
     still.add_argument("--frame", type=int, required=True)
     still.add_argument("--out", required=True, help="file name, written into <workdir>/out/")
@@ -268,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
         ws = Workspace(args.workdir, args.repo)
         if args.cmd == "props":
             path = write_props(ws, args.mode)
-            _check_media(ws, args.mode)
+            _check_media(ws, args.mode, args.allow_silent)
             return done(f"wrote {path}", {"props": str(path)})
         if args.cmd == "srt":
             ws.gate()
@@ -277,7 +427,7 @@ def main(argv: list[str] | None = None) -> int:
             return done(f"wrote {path}", {"srt": str(path)})
         if args.cmd == "video":
             out = render(ws, "render", args.composition, video_path(ws, args.composition), [], args.json,
-                         args.browser_executable)
+                         args.browser_executable, args.allow_silent)
         else:
             if Path(args.out).name != args.out:
                 raise C.DailiesError("--out is a file name only; it is written into <workdir>/out/")

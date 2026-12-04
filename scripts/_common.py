@@ -248,7 +248,13 @@ def read_repo_text(repo: str | Path, rel: Any) -> tuple[Path, str]:
 
 _PLAIN_NUM = re.compile(r"^[+-]?(?:\d+(?:\.\d+)?|\.\d+)$")
 _GROUPED_NUM = re.compile(r"^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$")
+_INDIAN_NUM = re.compile(r"^[+-]?\d{1,2}(?:,\d{2})*,\d{3}(?:\.\d+)?$")
 _CURRENCY = "$€£¥₹"
+
+
+def is_grouped_number(text: str) -> bool:
+    """A number with valid thousands separators, international (29,677) or Indian (2,96,770)."""
+    return bool(_GROUPED_NUM.match(text) or _INDIAN_NUM.match(text))
 
 
 def parse_number(text: str) -> Decimal | None:
@@ -261,7 +267,7 @@ def parse_number(text: str) -> Decimal | None:
     t = text.strip()
     t = t.strip(_CURRENCY + "%").strip() if t else t
     t = t.lstrip(_CURRENCY).strip()
-    if _GROUPED_NUM.match(t):
+    if is_grouped_number(t):
         t = t.replace(",", "")
     if not _PLAIN_NUM.match(t):
         return None
@@ -290,6 +296,37 @@ def to_decimal(v: Any) -> Decimal | None:
     return None
 
 
+def effective_decimals(claim: dict) -> int | None:
+    """display.decimals, or else the decimals needed to show ``value x scale`` exactly (0.774 shows 0.774)."""
+    disp = claim.get("display") or {}
+    if "decimals" in disp:
+        d = disp["decimals"]
+        return d if isinstance(d, int) and not isinstance(d, bool) else None
+    val, scale = to_decimal(claim.get("value")), to_decimal(disp.get("scale", 1))
+    if val is None or scale is None:
+        return None
+    with localcontext() as ctx:
+        ctx.prec = 80
+        return max(0, -(val * scale).normalize().as_tuple().exponent)
+
+
+def group_digits(fixed: str, grouping: str) -> str:
+    """Add thousands separators to a fixed-point string: ``intl`` 296,770 or ``indian`` 2,96,770."""
+    if grouping not in ("intl", "indian"):
+        return fixed
+    sign = "-" if fixed.startswith("-") else ""
+    whole, dot, frac = fixed[len(sign):].partition(".")
+    if len(whole) > 3:
+        head, tail = whole[:-3], whole[-3:]
+        size = 3 if grouping == "intl" else 2
+        parts: list[str] = []
+        while len(head) > size:
+            parts.insert(0, head[-size:])
+            head = head[:-size]
+        whole = ",".join([head, *parts, tail])
+    return sign + whole + dot + frac
+
+
 def display_number(claim: dict) -> Decimal | None:
     """The number shown on screen: ``value x scale`` rounded half-up to ``decimals``."""
     val = to_decimal(claim.get("value"))
@@ -297,8 +334,8 @@ def display_number(claim: dict) -> Decimal | None:
         return None
     disp = claim.get("display") or {}
     scale = to_decimal(disp.get("scale", 1))
-    decimals = disp.get("decimals", 0)
-    if scale is None or isinstance(decimals, bool) or not isinstance(decimals, int):
+    decimals = effective_decimals(claim)
+    if scale is None or decimals is None:
         return None
     with localcontext() as ctx:
         ctx.prec = 80
@@ -319,7 +356,8 @@ def format_claim(claim: dict) -> str:
     n = display_number(claim)
     if n is None:
         return f"{prefix}{claim.get('value')}{suffix}"
-    return f"{prefix}{format_decimal_fixed(n, disp.get('decimals', 0))}{suffix}"
+    fixed = format_decimal_fixed(n, effective_decimals(claim))
+    return f"{prefix}{group_digits(fixed, disp.get('grouping', 'none'))}{suffix}"
 
 
 # --------------------------------------------------------------------------- number words
@@ -329,9 +367,10 @@ _UNITS = {w: i for i, w in enumerate(
     "sixteen seventeen eighteen nineteen".split())}
 _TENS = {w: 10 * i for i, w in enumerate(
     "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()) if w != "_"}
-_SCALES = {"hundred": 100, "thousand": 10**3, "million": 10**6, "billion": 10**9, "trillion": 10**12}
+_SCALES = {"hundred": 100, "thousand": 10**3, "million": 10**6, "billion": 10**9, "trillion": 10**12,
+           "lakh": 10**5, "crore": 10**7}
 _SPECIAL = {"dozen": 12, "twice": 2, "thrice": 3, "dozens": 12, "hundreds": 100, "thousands": 10**3,
-            "millions": 10**6, "billions": 10**9}  # vague plurals are quantity claims too
+            "millions": 10**6, "billions": 10**9, "lakhs": 10**5, "crores": 10**7}  # vague plurals are quantity claims too
 _NUMBER_WORDS = set(_UNITS) | set(_TENS) | set(_SCALES) | set(_SPECIAL)
 _WORD_TOKEN = re.compile(r"[A-Za-z]+")
 _TOKEN = re.compile(r"\d[\d,]*(?:\.\d+)?|[A-Za-z]+")
@@ -341,7 +380,7 @@ def _digit_tokens(token: str) -> list[Decimal]:
     """Split a digit token like '1,234.5' or '1,2' into numbers; commas must be thousands separators."""
     if "," not in token:
         return [Decimal(token)]
-    if _GROUPED_NUM.match(token):
+    if is_grouped_number(token):
         return [Decimal(token.replace(",", ""))]
     out: list[Decimal] = []
     for piece in token.split(","):
@@ -465,7 +504,7 @@ def first_number(text: str) -> Decimal | None:
     if not m:
         return None
     tok = m.group(0)
-    if "," in tok and not _GROUPED_NUM.match(tok):
+    if "," in tok and not is_grouped_number(tok):
         tok = tok.split(",")[0]
     d = Decimal(tok.replace(",", ""))
     return -d if sign_before(text, m.start()) and text[m.start() - 1] == "-" else d

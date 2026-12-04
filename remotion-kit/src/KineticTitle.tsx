@@ -1,6 +1,8 @@
 import React from 'react';
 import { AbsoluteFill, interpolate, random, useCurrentFrame, useVideoConfig } from 'remotion';
 import { useBrand } from './BrandContext';
+import { TIGHT, WEIGHT, useFonts } from './fonts';
+import { useScale } from './scale';
 
 export type KineticTitleProps = { text: string; style?: 'type' | 'scramble' | 'fade-up' };
 
@@ -9,7 +11,9 @@ const GLYPHS = 'ABCDEFGHJKLMNPQRSTUVWXYZ#%&*';
 export const KineticTitle: React.FC<KineticTitleProps> = ({ text, style = 'fade-up' }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
-  const { colors, fonts } = useBrand();
+  const { colors } = useBrand();
+  const fonts = useFonts();
+  const s = useScale();
   const progress = interpolate(frame, [0, fps], [0, 1], { extrapolateRight: 'clamp' });
   const shown = Math.round(progress * text.length);
   let content = text;
@@ -25,16 +29,20 @@ export const KineticTitle: React.FC<KineticTitleProps> = ({ text, style = 'fade-
   }
   return (
     <AbsoluteFill
-      style={{ backgroundColor: colors.bg, justifyContent: 'center', alignItems: 'center', padding: '8%' }}
+      style={{ backgroundColor: colors.bg, justifyContent: 'center', alignItems: 'center', padding: 96 * s }}
     >
       <h1
         style={{
           color: colors.fg,
           fontFamily: fonts.heading,
-          fontSize: 80,
+          fontWeight: WEIGHT.title,
+          letterSpacing: TIGHT,
+          fontSize: 96 * s,
+          lineHeight: 1.15,
+          margin: 0,
           textAlign: 'center',
           opacity: style === 'fade-up' ? progress : 1,
-          transform: style === 'fade-up' ? `translateY(${(1 - progress) * 40}px)` : undefined,
+          transform: style === 'fade-up' ? `translateY(${(1 - progress) * 40 * s}px)` : undefined,
         }}
       >
         {content}
