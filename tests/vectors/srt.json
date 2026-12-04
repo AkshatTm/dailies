@@ -1,0 +1,75 @@
+[
+  {
+    "name": "empty",
+    "scenes": [
+      {
+        "duration_s": 5
+      }
+    ],
+    "srt": ""
+  },
+  {
+    "name": "one cue",
+    "scenes": [
+      {
+        "duration_s": 5,
+        "vo": "Meet Tidewatch."
+      }
+    ],
+    "srt": "1\n00:00:00,000 --> 00:00:04,800\nMeet Tidewatch.\n"
+  },
+  {
+    "name": "silent scene is skipped in numbering",
+    "scenes": [
+      {
+        "duration_s": 5,
+        "vo": "a"
+      },
+      {
+        "duration_s": 3
+      },
+      {
+        "duration_s": 4,
+        "vo": "b"
+      }
+    ],
+    "srt": "1\n00:00:00,000 --> 00:00:04,800\na\n\n2\n00:00:08,000 --> 00:00:11,800\nb\n"
+  },
+  {
+    "name": "fractions",
+    "scenes": [
+      {
+        "duration_s": 2.5,
+        "vo": "a"
+      },
+      {
+        "duration_s": 3.7005,
+        "vo": "b"
+      },
+      {
+        "duration_s": 1.1,
+        "vo": "c"
+      }
+    ],
+    "srt": "1\n00:00:00,000 --> 00:00:02,300\na\n\n2\n00:00:02,500 --> 00:00:06,001\nb\n\n3\n00:00:06,201 --> 00:00:07,100\nc\n"
+  },
+  {
+    "name": "past a minute",
+    "scenes": [
+      {
+        "duration_s": 20
+      },
+      {
+        "duration_s": 20
+      },
+      {
+        "duration_s": 20
+      },
+      {
+        "duration_s": 6.25,
+        "vo": "late line"
+      }
+    ],
+    "srt": "1\n00:01:00,000 --> 00:01:06,050\nlate line\n"
+  }
+]

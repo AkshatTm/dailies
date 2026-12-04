@@ -25,3 +25,12 @@
 18. **StatCard count-up** lasts at most 1.5 s and at most 40% of the scene, so the true number is on screen before the scene ends.
 19. **`manifest.py init` keeps cost and attempt counts** of earlier entries, so spend totals never shrink after a re-init.
 20. **Colab notebook** custom-node repos and model ids are unverified until Phase 2 (`comfyui-preflight` is the check); ComfyUI is cloned from `Comfy-Org/ComfyUI`.
+
+## Phase 2
+
+21. **render.py re-runs validate.py as well as verify_claims.py**, so a storyboard edited after the gate cannot put an unchecked number on screen.
+22. **`video` and `still` always rewrite props.json first**, so verification happens immediately before every render.
+23. **The sample lives in `remotion-kit/sample/` too** (a test keeps it byte-identical to `examples/sample/`), so Root.tsx has one import path in both layouts.
+24. **`DAILIES_HOME` overrides the kit cache base folder**, for tests and CI.
+25. **ClipSlot `props.src` is relative to the workdir** and is checked and wrapped in `staticFile` before use.
+26. **System ffmpeg is not required for rendering**; test tones come from Python's `wave` module and probing uses Remotion's bundled ffprobe.

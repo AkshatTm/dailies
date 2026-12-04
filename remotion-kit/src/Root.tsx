@@ -1,8 +1,8 @@
 import React from 'react';
 import { Composition, type CalculateMetadataFunction } from 'remotion';
-import brand from '../../examples/sample/brand.json';
-import claims from '../../examples/sample/claims.json';
-import storyboard from '../../examples/sample/storyboard.json';
+import brand from '../sample/brand.json';
+import claims from '../sample/claims.json';
+import storyboard from '../sample/storyboard.json';
 import { videoPropsSchema, type VideoProps } from './types';
 import { Video } from './Video';
 

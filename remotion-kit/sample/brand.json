@@ -1,0 +1,13 @@
+{
+  "version": "1",
+  "colors": { "bg": "#0B0D10", "fg": "#E6E8EB", "accent": "#4F8CFF", "muted": "#8A94A6" },
+  "fonts": { "heading": "Inter", "body": "Inter", "mono": "JetBrains Mono" },
+  "radius": 12,
+  "logo": null,
+  "sources": {
+    "colors": { "bg": "fallback", "fg": "fallback", "accent": "fallback", "muted": "fallback" },
+    "fonts": { "heading": "fallback", "body": "fallback", "mono": "fallback" },
+    "radius": "fallback",
+    "logo": "fallback"
+  }
+}

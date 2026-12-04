@@ -2,6 +2,7 @@
 import { strict as assert } from 'assert';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
+import { buildSrt } from '../src/srt';
 import { countUpFrames, displayNumber, formatClaim, type Display } from '../src/format';
 
 type Vector = { name: string; value: number | string; display: Display | null; text: string; number: string | null };
@@ -30,5 +31,13 @@ for (const fps of [24, 30, 60]) {
   }
 }
 assert.equal(countUpFrames(30, 180), 45);
+
+const srtVectors: { name: string; scenes: { duration_s: number; vo?: string }[]; srt: string }[] = JSON.parse(
+  readFileSync(resolve(__dirname, '../../../tests/vectors/srt.json'), 'utf-8'),
+);
+for (const v of srtVectors) {
+  assert.equal(buildSrt(v.scenes), v.srt, v.name);
+}
+console.log(`srt vectors: ${srtVectors.length} passed`);
 
 console.log(`format vectors: ${vectors.length} passed`);

@@ -9,31 +9,13 @@ import { Flowchart, type FlowchartProps } from './Flowchart';
 import { IllustrationTag, type IllustrationTagProps } from './IllustrationTag';
 import { KineticTitle, type KineticTitleProps } from './KineticTitle';
 import { Placeholder, type PlaceholderProps } from './Placeholder';
+import { buildSrt } from './srt';
 import { StatCard, type StatCardProps } from './StatCard';
 import { transitions } from './transitions';
 import type { Scene, Storyboard, VideoProps } from './types';
 
 export const modelCredits = (storyboard: Storyboard): string[] =>
   Array.from(new Set(storyboard.scenes.map((s) => s.ai?.model_credit).filter((c): c is string => Boolean(c))));
-
-const srtTime = (seconds: number): string => {
-  const ms = Math.round(seconds * 1000);
-  const pad = (n: number, width = 2) => String(n).padStart(width, '0');
-  return `${pad(Math.floor(ms / 3600000))}:${pad(Math.floor(ms / 60000) % 60)}:${pad(Math.floor(ms / 1000) % 60)},${pad(ms % 1000, 3)}`;
-};
-
-// One cue per scene with a `vo` line: scene start to scene end minus 0.2 s.
-export const buildSrt = (scenes: Scene[]): string => {
-  let start = 0;
-  const cues: string[] = [];
-  for (const scene of scenes) {
-    if (scene.vo) {
-      cues.push(`${cues.length + 1}\n${srtTime(start)} --> ${srtTime(start + scene.duration_s - 0.2)}\n${scene.vo}\n`);
-    }
-    start += scene.duration_s;
-  }
-  return cues.join('\n');
-};
 
 // Clips live at <public-dir>/media/<scene-id>.mp4 (render with --public-dir=.dailies/<slug>).
 const clip = (scene: Scene) => staticFile(`media/${scene.id}.mp4`);
@@ -65,7 +47,10 @@ const SceneContent: React.FC<{ scene: Scene; storyboard: Storyboard; mode: Video
     case 'KineticTitle':
       return <KineticTitle {...(props as KineticTitleProps)} />;
     case 'ClipSlot':
-      return <ClipSlot {...(props as React.ComponentProps<typeof ClipSlot>)} />;
+    {
+      const slot = props as React.ComponentProps<typeof ClipSlot>;
+      return <ClipSlot {...slot} src={staticFile(slot.src)} />; // src is relative to the workdir
+    }
     case 'IllustrationTag':
       return <IllustrationTag {...(props as IllustrationTagProps)} />;
     case 'Captions':
