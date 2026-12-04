@@ -79,7 +79,7 @@ def test_script_commands_found():
 def test_script_exists_and_flags_are_real(skill, script, args):
     path = ROOT / "scripts" / f"{script}.py"
     assert path.exists(), f"{skill} calls missing script {script}"
-    sub = re.match(r"\s+(init|show|set|next|reset)\b", args)
+    sub = re.match(r"\s+(init|show|set|next|reset|setup|props|video|still|srt)\b", args)
     cmd = [sys.executable, str(path)] + ([sub.group(1)] if sub else []) + ["--help"]
     helptext = subprocess.run(cmd, capture_output=True, text=True).stdout
     for flag in re.findall(r"(?<![\w-])(--[a-z][\w-]*)", args):

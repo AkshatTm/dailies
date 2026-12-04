@@ -11,12 +11,13 @@ All scripts live in the plugin: `${CLAUDE_PLUGIN_ROOT}/scripts/`. They need Pyth
 
 ## Steps
 
-1. **Workspace.** Pick a slug (lowercase, hyphens) for the video. Create `.dailies/<slug>/` in the target repo. Add `.dailies/*/media/`, `.dailies/*/out/` and `.dailies/*/shots/inbox/` to the repo's `.gitignore` if absent. If the user asks for a different work folder, use it in every command instead.
+1. **Workspace.** Pick a slug (lowercase, hyphens) for the video. Create `.dailies/<slug>/` in the target repo. Add `.dailies/*/media/`, `.dailies/*/out/`, `.dailies/*/fonts/` and `.dailies/*/shots/inbox/` to the repo's `.gitignore` if absent. If the user asks for a different work folder, use it in every command instead.
 2. **Gather facts.** Run:
    ```
    python "${CLAUDE_PLUGIN_ROOT}/scripts/dossier.py" --repo . --out .dailies/<slug>/dossier.md
    python "${CLAUDE_PLUGIN_ROOT}/scripts/brand.py" --repo . --out .dailies/<slug>/brand.json
    ```
+   If the Citable facts table looks thin, ask which result files matter and re-run with `--focus <path>` (repeatable). If the colours are wrong, re-run `brand.py` with `--css <file>` and `--map accent=--variable`; it reads a dark theme when there is one (`--theme light` otherwise).
    Show the user a 5-line summary: project name, one-line pitch, demo URL, how many citable facts, and which brand fields fell back to defaults.
 3. **Plan.** By default, print the planner prompt from `references/planner-prompt.md` for the user to paste into Gemini or any chat, and tell them to attach `dossier.md` plus the schemas in `${CLAUDE_PLUGIN_ROOT}/schemas/storyboard.schema.json` and `claims.schema.json`. If that is too long to copy from the terminal, also save it all as one file, `.dailies/<slug>/planner-paste.md`. If the user says "plan here", follow the same prompt in this session instead. Before planning, read `references/storyboard-guide.md` (field rules, transition craft, timing) and `references/claims-guide.md` (how to choose locators and match kinds from the Citable facts table).
 4. **Collect the reply.** Either two JSON files, or the pasted reply saved as `.dailies/<slug>/chat.md`. For a chat reply run:

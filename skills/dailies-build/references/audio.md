@@ -1,11 +1,24 @@
-# Audio (untested until v0.2)
+# Audio
 
-`voiceover.mode` in the storyboard picks the path.
+`render.py` picks files up from the workdir; nothing needs to be wired by hand.
 
-- **own** (default): the user records the lines in each scene's `vo` (at most 12 words each). Ask for one file per scene named `<scene-id>.wav` or a single take with timestamps; place them in `.dailies/<slug>/media/`.
-- **tts**: use the `voiceover` skill from `mojomast/open-higgsfield-skills` (Chatterbox) in the same Colab session as any AI shots, one clip per scene, then download.
-- **none**: captions only; the animatic and final show `vo` text as burned-in captions.
+| File | Used as |
+| --- | --- |
+| `media/vo/<scene-id>.wav` or `.mp3` | that scene's voiceover |
+| `media/vo/full.wav` or `.mp3` | one take for the whole video, from the first frame |
+| `media/music.wav`, `.mp3` or `.m4a` (or `music.path`) | the music bed |
+| `media/sfx/<scene-id>.wav` | a sound effect in that scene |
 
-Music (`music.mode`): `none` (default), `library` (a licensed file at `music.path`) or `generated` (`music-sfx` skill, same repo, same Colab session). Duck music under speech and check the licence of any library file.
+In a final render, a `vo` line with no audio (when `voiceover.mode` is not `none`) is a missing file. Use PCM WAV where you can: its length is read exactly, so music ducks only while speech plays.
 
-Captions come from the scenes' `vo` lines timed to scene starts; export `.srt` (see `export.md`). Voiceover text is already number-checked by `validate.py`; do not edit the words afterwards without re-running the gate.
+## Voiceover
+
+- **own** (default): the user records each scene's `vo` line. Each file must be shorter than the scene's `duration_s` minus 0.3 s.
+- **tts**: generate one WAV per scene from the exact `vo` text that passed the gate. Write `vo` the way it should be spoken. Changing a word means re-running the gate, then regenerating that line. A line that runs too long is fixed by cutting words, never by speeding up audio.
+- **none**: captions only.
+
+## Music and effects (untested)
+
+`music.mode`: `none`, `library` (a licensed file the user supplies) or `generated` (the `music-sfx` skill from `mojomast/open-higgsfield-skills`, in the same Colab session as any AI shots). `scene.sfx` is a short description for a generated effect. Check each model's licence before commercial use.
+
+Generated audio is credited on the end card from `voiceover.model_credit` and `music.model_credit`.
