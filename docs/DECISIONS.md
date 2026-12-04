@@ -34,3 +34,8 @@
 24. **`DAILIES_HOME` overrides the kit cache base folder**, for tests and CI.
 25. **ClipSlot `props.src` is relative to the workdir** and is checked and wrapped in `staticFile` before use.
 26. **System ffmpeg is not required for rendering**; test tones come from Python's `wave` module and probing uses Remotion's bundled ffprobe.
+27. **brand.py prefers a CSS dark theme** when one exists (`--theme light` opts out): videos use dark backgrounds, and Vidura's Charcoal values exist only in its dark block.
+28. **dossier.py lists files with `git ls-files -co --exclude-standard`** in a git repo: Vidura's ignored `data/` folder alone exceeded the 6,000-file cap and hid `eval_results/`.
+29. **The 8-rows-per-file cap applies to data files; the README gets up to 24 rows**, one per distinct value, so both 13 and 29,677 survive.
+30. **The dossier gained an Images section** (screenshots, `final/` first) so a planner never guesses a Screenshot path.
+31. **README capture group is `\d[\d,]*(?:\.\d+)?`** with `\W+` between anchor words, so bold marks, brackets and table pipes do not break a pattern.

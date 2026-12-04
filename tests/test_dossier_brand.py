@@ -50,7 +50,7 @@ def dossier_text():
 def test_dossier_sections_in_order(dossier_text):
     heads = [l for l in dossier_text.splitlines() if l.startswith("## ")]
     assert heads == ["## Project", "## README summary", "## Demo URL", "## Metrics", "## Decision records",
-                     "## Citable facts"]
+                     "## Images", "## Citable facts"]
 
 
 def test_dossier_project_and_readme_facts(dossier_text):

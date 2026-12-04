@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Extract a brand (colours, fonts, radius, logo) from a repo into brand.json.
 
-    brand.py --repo . --out .dailies/<slug>/brand.json [--json]
+    brand.py --repo . --out .dailies/<slug>/brand.json [--css PATH ...] [--map accent=--stamp ...]
+             [--theme dark|light] [--json]
 
 Tailwind configs and CSS are parsed with regular expressions and never executed. Every missing field falls back
 individually to the neutral dark theme and is marked ``fallback`` in ``sources``. Never fails on a missing brand.
@@ -35,7 +36,11 @@ MAX_BYTES = 512 * 1024
 # role -> candidate names, in priority order
 TW_COLOR_KEYS = {"bg": ("background", "bg"), "fg": ("foreground", "fg", "text"),
                  "accent": ("primary", "accent", "brand"), "muted": ("muted",)}
-CSS_COLOR_VARS = {"bg": ("background",), "fg": ("foreground",), "accent": ("primary", "accent"), "muted": ("muted",)}
+CSS_COLOR_VARS = {"bg": ("background", "bg", "surface"), "fg": ("foreground", "text", "fg"),
+                  "accent": ("primary", "accent", "brand"), "muted": ("muted", "text-muted", "muted-foreground")}
+APP_DIRS = ("frontend", "web", "client", "site")
+APP_GLOBS = ("apps", "packages")
+_DARK_BLOCK = re.compile(r"(?:\.dark\b|\[data-theme=['\"]?dark['\"]?\]|prefers-color-scheme\s*:\s*dark)[^{};]*\{")
 
 
 # --------------------------------------------------------------------------- colour parsing
@@ -118,9 +123,51 @@ def find_files(repo: Path, dirs: tuple[str, ...], exts: tuple[str, ...], limit: 
 # --------------------------------------------------------------------------- extractors
 
 
-def tailwind(repo: Path) -> tuple[dict, str | None]:
+def app_roots(repo: Path) -> list[str]:
+    """"" (the repo itself) plus one level of app folders, as path prefixes ending in "/"."""
+    out = [""] + [f"{d}/" for d in APP_DIRS if (repo / d).is_dir()]
+    for parent in APP_GLOBS:
+        if (repo / parent).is_dir():
+            out += [f"{parent}/{c.name}/" for c in sorted((repo / parent).iterdir())
+                    if c.is_dir() and c.name not in SKIP_DIRS]
+    return out
+
+
+def dark_blocks(css: str) -> str:
+    """The text inside every dark-theme block (braces balanced, so nested @media blocks work)."""
+    out = []
+    for m in _DARK_BLOCK.finditer(css):
+        depth, i = 1, m.end()
+        while i < len(css) and depth:
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        out.append(css[m.end(): i - 1])
+    return "\n".join(out)
+
+
+def css_colour(texts: list[tuple[str, str]], names: tuple[str, ...], theme: str) -> tuple[str, str] | None:
+    """(hex, source) for the first parsable definition of one of ``names``; dark-theme values win when asked for."""
+    passes = ("dark", "all") if theme == "dark" else ("light",)
+    for which in passes:
+        for rel, text in texts:
+            if which == "dark":
+                text = dark_blocks(text)
+            elif which == "light":
+                dark = dark_blocks(text)
+                for part in filter(None, dark.split("\n")):
+                    text = text.replace(part, "")
+            for n in names:
+                for m in re.finditer(r"(?<![\w-])--(?:color-)?%s\s*:\s*([^;}]+)[;}]" % re.escape(n), text):
+                    hx = to_hex(m.group(1))
+                    if hx:
+                        return hx, f"{rel} --{n}"
+    return None
+
+
+def tailwind(repo: Path, prefix: str = "") -> tuple[dict, str | None]:
     """Return ({colors:{role:(hex)}, fonts:{role:name}, radius:px}, config-path)."""
     for name in ("tailwind.config.js", "tailwind.config.ts", "tailwind.config.cjs", "tailwind.config.mjs"):
+        name = prefix + name
         text = read(repo, name)
         if text is None:
             continue
@@ -164,26 +211,33 @@ def tailwind(repo: Path) -> tuple[dict, str | None]:
     return {"colors": {}, "fonts": {}, "radius": None}, None
 
 
-def css_vars(repo: Path) -> tuple[dict, dict[str, str]]:
-    """First definition wins. Returns ({colors, radius}, {field: 'path --var'})."""
+def css_texts(repo: Path, roots: list[str], extra: tuple[str, ...]) -> list[tuple[str, str]]:
+    """(path, text) for --css files first, then the CSS under each app folder."""
+    rels = list(extra)
+    for prefix in roots:
+        rels += find_files(repo, tuple(prefix + d for d in CSS_DIRS), (".css",), MAX_CSS_FILES)
+    out = []
+    for rel in dict.fromkeys(rels):
+        text = read(repo, rel)
+        if text is not None:
+            out.append((rel, re.sub(r"/\*.*?\*/", "", text, flags=re.S)))
+    return out
+
+
+def css_vars(texts: list[tuple[str, str]], theme: str) -> tuple[dict, dict[str, str]]:
+    """Returns ({colors, radius}, {field: 'path --var'})."""
     found: dict = {"colors": {}, "radius": None}
     src: dict[str, str] = {}
-    for rel in find_files(repo, CSS_DIRS, (".css",), MAX_CSS_FILES):
-        text = read(repo, rel) or ""
-        for role, names in CSS_COLOR_VARS.items():
-            if role in found["colors"]:
-                continue
-            for n in names:
-                m = re.search(r"--(?:color-)?%s\s*:\s*([^;}]+);" % re.escape(n), text)
-                if m and (hx := to_hex(m.group(1))):
-                    found["colors"][role] = hx
-                    src[role] = f"{rel} --{n}"
-                    break
-        if found["radius"] is None:
-            m = re.search(r"--radius\s*:\s*([^;}]+);", text)
-            if m and (px := to_px(m.group(1))) is not None:
-                found["radius"] = px
-                src["radius"] = f"{rel} --radius"
+    for role, names in CSS_COLOR_VARS.items():
+        hit = css_colour(texts, names, theme)
+        if hit:
+            found["colors"][role], src[role] = hit
+    for rel, text in texts:
+        m = re.search(r"--radius(?:-panel)?\s*:\s*([^;}]+);", text)
+        if m and (px := to_px(m.group(1))) is not None:
+            found["radius"] = px
+            src["radius"] = f"{rel} --radius"
+            break
     return found, src
 
 
@@ -195,10 +249,10 @@ def is_mono(name: str) -> bool:
     return bool(re.search(r"mono|code|courier|consolas", name, re.I))
 
 
-def fonts_from_code(repo: Path) -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[tuple[str, str]]]:
+def fonts_from_code(repo: Path, prefix: str = "") -> tuple[list[tuple[str, str]], list[tuple[str, str]], list[tuple[str, str]]]:
     """(fontsource, next/font, css font-family) lists of (family, source)."""
     fontsource: list[tuple[str, str]] = []
-    pkg = read(repo, "package.json")
+    pkg = read(repo, prefix + "package.json")
     if pkg:
         try:
             deps = json.loads(pkg)
@@ -206,18 +260,18 @@ def fonts_from_code(repo: Path) -> tuple[list[tuple[str, str]], list[tuple[str, 
             for dep in allv:
                 m = re.fullmatch(r"@fontsource(?:-variable)?/(.+)", dep)
                 if m:
-                    fontsource.append((title_font(m.group(1)), f"package.json {dep}"))
+                    fontsource.append((title_font(m.group(1)), f"{prefix}package.json {dep}"))
         except (ValueError, AttributeError, TypeError):
             pass
     nextfont: list[tuple[str, str]] = []
-    for rel in find_files(repo, ("app", "src", "pages"), (".ts", ".tsx", ".js", ".jsx"), 40):
+    for rel in find_files(repo, tuple(prefix + d for d in ("app", "src", "pages")), (".ts", ".tsx", ".js", ".jsx"), 40):
         text = read(repo, rel) or ""
         for m in re.finditer(r"import\s*\{([^}]*)\}\s*from\s*['\"]next/font/google['\"]", text):
             for name in m.group(1).split(","):
                 if name.strip():
                     nextfont.append((name.strip().replace("_", " "), f"{rel} next/font/google"))
     cssfont: list[tuple[str, str]] = []
-    for rel in find_files(repo, CSS_DIRS, (".css",), MAX_CSS_FILES):
+    for rel in find_files(repo, tuple(prefix + d for d in CSS_DIRS), (".css",), MAX_CSS_FILES):
         text = read(repo, rel) or ""
         for m in re.finditer(r"font-family\s*:\s*([^;}]+);", text):
             first = m.group(1).split(",")[0].strip().strip("'\"")
@@ -227,8 +281,8 @@ def fonts_from_code(repo: Path) -> tuple[list[tuple[str, str]], list[tuple[str, 
     return fontsource, nextfont, cssfont
 
 
-def find_logo(repo: Path) -> str | None:
-    for d in LOGO_DIRS:
+def find_logo(repo: Path, roots: list[str]) -> str | None:
+    for d in [prefix + x for prefix in roots for x in LOGO_DIRS]:
         for n in LOGO_NAMES:
             rel = f"{d}/{n}"
             try:
@@ -243,13 +297,34 @@ def find_logo(repo: Path) -> str | None:
 # --------------------------------------------------------------------------- assembly
 
 
-def build_brand(repo: str | Path) -> dict:
+def build_brand(repo: str | Path, css_files: tuple[str, ...] = (), overrides: dict[str, str] | None = None,
+                theme: str = "dark") -> dict:
     repo = Path(repo)
-    tw, tw_path = tailwind(repo)
-    css, css_src = css_vars(repo)
+    roots = app_roots(repo)
+    tw, tw_path = {"colors": {}, "fonts": {}, "radius": None}, None
+    for prefix in roots:
+        tw, tw_path = tailwind(repo, prefix)
+        if tw_path:
+            break
+    css_files = tuple(f.replace("\\", "/") for f in css_files)
+    texts = css_texts(repo, roots, css_files)
+    css, css_src = css_vars(texts, theme)
+    if css_files:  # files named with --css beat everything found by searching
+        named, named_src = css_vars([t for t in texts if t[0] in css_files], theme)
+        tw["colors"] = {k: v for k, v in tw["colors"].items() if k not in named["colors"]}
+        css["colors"].update(named["colors"])
+        css_src.update(named_src)
+    mapped: dict[str, tuple[str, str]] = {}
+    for role, var in (overrides or {}).items():
+        hit = css_colour(texts, (var.removeprefix("--"),), theme)
+        if not hit:
+            raise C.DailiesError(f"--map {role}={var}: no colour value for that variable in the CSS files")
+        mapped[role] = (hit[0], "override: " + hit[1])
     colors, csrc = {}, {}
     for role in ("bg", "fg", "accent", "muted"):
-        if role in tw["colors"]:
+        if role in mapped:
+            colors[role], csrc[role] = mapped[role]
+        elif role in tw["colors"]:
             colors[role], csrc[role] = tw["colors"][role], f"{tw_path} colors"
         elif role in css["colors"]:
             colors[role], csrc[role] = css["colors"][role], css_src[role]
@@ -259,7 +334,10 @@ def build_brand(repo: str | Path) -> dict:
     fonts, fsrc = {}, {}
     for role, name in tw["fonts"].items():
         fonts[role], fsrc[role] = name, f"{tw_path} fontFamily"
-    fontsource, nextfont, cssfont = fonts_from_code(repo)
+    fontsource, nextfont, cssfont = [], [], []
+    for prefix in roots:
+        a, b, c = fonts_from_code(repo, prefix)
+        fontsource, nextfont, cssfont = fontsource + a, nextfont + b, cssfont + c
     sans: list[tuple[str, str]] = []
     for family, where in fontsource + nextfont + cssfont:  # priority order
         if is_mono(family):
@@ -286,7 +364,7 @@ def build_brand(repo: str | Path) -> dict:
     radius = max(0, min(48, radius))
     radius = int(radius) if float(radius).is_integer() else round(radius, 2)
 
-    logo = find_logo(repo)
+    logo = find_logo(repo, roots)
     return {"version": "1", "colors": colors, "fonts": fonts, "radius": radius, "logo": logo,
             "sources": {"colors": csrc, "fonts": fsrc, "radius": rsrc, "logo": logo or "fallback"}}
 
@@ -295,13 +373,31 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Extract brand.json from a repo (Tailwind, CSS variables, fonts, logo).")
     ap.add_argument("--repo", default=".")
     ap.add_argument("--out", required=True)
+    ap.add_argument("--css", action="append", default=[], help="CSS file to read first, repo-relative (repeatable)")
+    ap.add_argument("--map", action="append", default=[], metavar="ROLE=--var",
+                    help="take bg, fg, accent or muted from this CSS variable (repeatable)")
+    ap.add_argument("--theme", choices=("dark", "light"), default="dark",
+                    help="which theme to read when the CSS has both (default: dark)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     C.require_jsonschema()
     if not Path(args.repo).is_dir():
         print(f"error: --repo is not a directory: {args.repo}", file=sys.stderr)
         return C.EXIT_USAGE
-    brand = build_brand(args.repo)
+    try:
+        overrides = {}
+        for item in args.map:
+            role, sep, var = item.partition("=")
+            if not sep or role not in CSS_COLOR_VARS or not var.startswith("--"):
+                raise C.DailiesError(f"--map takes role=--variable with role bg, fg, accent or muted, not {item!r}")
+            overrides[role] = var
+        for rel in args.css:
+            if read(Path(args.repo), rel.replace("\\", "/")) is None:
+                raise C.DailiesError(f"--css file not readable inside the repo: {rel}")
+        brand = build_brand(args.repo, tuple(args.css), overrides, args.theme)
+    except C.DailiesError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return C.EXIT_USAGE
     errors = C.schema_errors(brand, "brand", args.out)
     if errors:  # would be a bug in this script; never write an invalid file
         C.emit_report(False, errors, [], args.json)

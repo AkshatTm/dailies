@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build a compact fact dossier for a repo so Claude never has to read the whole thing.
 
-    dossier.py --repo . --out .dailies/<slug>/dossier.md [--max-chars 8000] [--json]
+    dossier.py --repo . --out .dailies/<slug>/dossier.md [--max-chars 8000] [--focus PATH ...] [--json]
 
 Exit codes: 0 ok, 2 repo path missing or I/O error.
 Never opens secret-like files or anything under .git/. The git remote URL is read by asking git, not by opening files.
@@ -29,6 +29,10 @@ MAX_FILE = 1024 * 1024
 MAX_METRIC_FILE = 200 * 1024
 MAX_FILES = 6000
 MAX_FACTS = 60
+MAX_ROWS_PER_FILE = 8
+MAX_README_ROWS = 24  # the README is the project's own summary, so it gets more room than a data file
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".webp")
+SKIP_KEYS = {"seed", "seeds", "epoch", "epochs", "n", "step", "steps", "run_at", "per_epoch", "clips", "timestamp"}
 LANG = {".py": "Python", ".js": "JavaScript", ".jsx": "JavaScript", ".mjs": "JavaScript", ".ts": "TypeScript",
         ".tsx": "TypeScript", ".go": "Go", ".rs": "Rust", ".java": "Java", ".rb": "Ruby", ".c": "C", ".h": "C",
         ".cpp": "C++", ".cc": "C++", ".cs": "C#", ".php": "PHP", ".swift": "Swift", ".kt": "Kotlin",
@@ -36,14 +40,46 @@ LANG = {".py": "Python", ".js": "JavaScript", ".jsx": "JavaScript", ".mjs": "Jav
 METRIC_GLOBS = ("eval_results/*", "*/eval_results/*", "*metrics*.json", "*results*.json", "*benchmark*", "*.csv")
 ADR_GLOBS = ("docs/adr/*", "docs/decisions/*", "*/docs/adr/*", "*/docs/decisions/*")
 DEMO_WORDS = re.compile(r"\b(demo|live|app|try)\b", re.I)
-_NUM = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)(?![\w])")
+_NUM = re.compile(r"(?<![\w.,])(\d+(?:,\d{2,3})*(?:\.\d+)?)(?![\w])")
+_CAPTURE = r"(\d[\d,]*(?:\.\d+)?)"
+_RESULT_HEADING = re.compile(r"result|metric|benchmark|performance|speed|accuracy|score|evaluat", re.I)
+_PRIORITY_PATH = re.compile(r"(^|/)final/|summary|scorecard|latest", re.I)
 
 
 # --------------------------------------------------------------------------- file walk
 
 
+def git_files(repo: Path) -> list[str] | None:
+    """Tracked and unignored files when ``repo`` is a git top level, so ignored data cannot crowd out results."""
+    try:
+        top = subprocess.run(["git", "-C", str(repo), "rev-parse", "--show-toplevel"], capture_output=True, text=True,
+                             timeout=10)
+        if top.returncode != 0 or Path(top.stdout.strip()).resolve() != repo.resolve():
+            return None
+        r = subprocess.run(["git", "-C", str(repo), "ls-files", "-z", "-co", "--exclude-standard"],
+                           capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if r.returncode != 0:
+        return None
+    return sorted(p for p in r.stdout.decode("utf-8", "replace").split(chr(0)) if p)
+
+
+def _usable(repo: Path, rel: str) -> bool:
+    p = repo / rel
+    if C.is_secret_relpath(rel) or p.is_symlink() or any(part in SKIP_DIRS for part in rel.split("/")[:-1]):
+        return False
+    try:
+        return p.is_file() and p.stat().st_size <= MAX_FILE
+    except OSError:
+        return False
+
+
 def walk_repo(repo: Path) -> list[str]:
     """Repo-relative posix paths of readable, non-binary, non-secret files (sorted, capped)."""
+    listed = git_files(repo)
+    if listed is not None:
+        return [f for f in listed if _usable(repo, f)][:MAX_FILES]
     out: list[str] = []
     for root, dirs, files in os.walk(repo, followlinks=False):
         dirs[:] = sorted(d for d in dirs if d not in SKIP_DIRS and not C.is_secret_name(d)
@@ -166,6 +202,9 @@ def first_paragraph(md: str) -> str | None:
         if in_code:
             continue
         s = line.strip()
+        badge_only = bool(s) and not re.sub(r"\[?!\[[^\]]*\]\([^)]*\)(?:\]\([^)]*\))?", "", s).strip()
+        if badge_only or re.match(r"^[>*_(\s]*formerly\b", s, re.I):
+            continue
         if not s or s.startswith(("#", "![", "<", "|", "---", "[![")):
             if para:
                 break
@@ -254,7 +293,12 @@ def decision_records(repo: Path, files: list[str]) -> list[str]:
 # --------------------------------------------------------------------------- citable facts
 
 
-def json_number_rows(doc: Any, base: str = "", limit: int = 15) -> list[tuple[str, Decimal]]:
+def _skipped_key(key: str) -> bool:
+    k = key.lower()
+    return k in SKIP_KEYS or k.endswith(("_at", "_utc", "_time", "_date")) or "timestamp" in k
+
+
+def json_number_rows(doc: Any, base: str = "", limit: int = MAX_ROWS_PER_FILE) -> list[tuple[str, Decimal]]:
     rows: list[tuple[str, Decimal]] = []
 
     def rec(node: Any, ptr: str):
@@ -267,7 +311,8 @@ def json_number_rows(doc: Any, base: str = "", limit: int = 15) -> list[tuple[st
             rows.append((ptr, d))
         elif isinstance(node, dict):
             for k, v in node.items():
-                rec(v, ptr + "/" + str(k).replace("~", "~0").replace("/", "~1"))
+                if not _skipped_key(str(k)):
+                    rec(v, ptr + "/" + str(k).replace("~", "~0").replace("/", "~1"))
         elif isinstance(node, list):
             for i, v in enumerate(node[:10]):
                 rec(v, f"{ptr}/{i}")
@@ -276,70 +321,137 @@ def json_number_rows(doc: Any, base: str = "", limit: int = 15) -> list[tuple[st
     return rows
 
 
-def readme_regex_rows(md: str) -> list[tuple[str, Decimal, str]]:
-    """(pattern, value, context) for numbers in README prose; patterns are checked against the README itself."""
-    prose: list[str] = []
+def _clean_line(line: str) -> str:
+    clean = re.sub(r"\]\([^)]*\)", "]", line)  # link targets are not text
+    clean = re.sub(r"https?://\S+", " ", clean)
+    return re.sub(r"\*\*|__", "", clean)
+
+
+def readme_numbers(md: str) -> list[tuple[int, str, str]]:
+    """(rank, line, number-text) for every README number: results tables, then bold and tables, then prose."""
+    out: list[tuple[int, str, str]] = []
     in_code = False
+    heading = ""
     for line in md.splitlines():
-        if line.strip().startswith(("```", "~~~")):
+        stripped = line.strip()
+        if stripped.startswith(("```", "~~~")):
             in_code = not in_code
             continue
-        if in_code or line.lstrip().startswith("|"):
+        if in_code:
             continue
-        prose.append(line)
-    rows: list[tuple[str, Decimal, str]] = []
-    seen: set[str] = set()
-    for line in prose:
-        clean = re.sub(r"\]\([^)]*\)", "]", line)
-        clean = re.sub(r"https?://\S+", " ", clean)
-        for m in _NUM.finditer(clean):
-            # context words either side, widened until the pattern's first match in the README is this number
-            before = re.findall(r"[A-Za-z][\w'-]*", clean[: m.start()])
-            after = re.findall(r"[A-Za-z][\w'-]*", clean[m.end():])
-            for nb, na in ((2, 2), (3, 3), (4, 4), (1, 1)):
-                bw, aw = before[-nb:], after[:na]
-                if not bw and not aw:
-                    continue
-                prefix = r"\s+".join(re.escape(w) for w in bw) + r"\s+" if bw else ""
-                suffix = r"\s+" + r"\s+".join(re.escape(w) for w in aw) if aw else ""
-                pat = f"{prefix}(\\d+(?:\\.\\d+)?){suffix}"
-                if "|" in pat or pat in seen:
-                    continue
-                try:
-                    hit = re.search(pat, md, re.M)
-                except re.error:
-                    continue
-                if hit and C.parse_number(hit.group(1)) == Decimal(m.group(1)):
-                    seen.add(pat)
-                    rows.append((pat, Decimal(m.group(1)), clip(clean.strip(), 60)))
-                    break
-    return rows
+        if stripped.startswith("#"):
+            heading = stripped
+            continue
+        table = stripped.startswith("|")
+        bold = set()
+        for span in re.findall(r"\*\*(.+?)\*\*", line):
+            bold.update(m.group(1) for m in _NUM.finditer(span))
+        for m in _NUM.finditer(_clean_line(line)):
+            if table and _RESULT_HEADING.search(heading):
+                rank = 0 if m.group(1) in bold else 2
+            elif m.group(1) in bold:
+                rank = 1
+            elif table:
+                rank = 2
+            else:
+                rank = 3
+            out.append((rank, line, m.group(1)))
+    return sorted(out, key=lambda r: r[0])
 
 
-def citable_facts(repo: Path, mfiles: list[str], readme: str | None, readme_text: str) -> list[tuple[str, str, str, str]]:
-    cands: list[dict] = []
-    for f in mfiles:
-        if f.endswith(".json"):
-            d = load_json_file(repo, f)
-            if d is not None:
-                for ptr, val in json_number_rows(d):
-                    cands.append({"path": f, "kind": "json-pointer", "loc": ptr, "val": val,
-                                  "claim": {"id": "c00", "on_screen": "x", "value": val,
-                                            "source": {"path": f, "locator": {"kind": "json-pointer", "value": ptr}},
-                                            "match": {"kind": "exact"}}})
+def readme_pattern(md: str, line: str, number: str) -> str | None:
+    """A regex, anchored on nearby words, whose first match in the README captures this number."""
+    clean = _clean_line(line)
+    value = C.parse_number(number)
+    for m in _NUM.finditer(clean):
+        if m.group(1) != number:
+            continue
+        before = re.findall(r"[A-Za-z][\w'-]*", clean[: m.start()])
+        after = re.findall(r"[A-Za-z][\w'-]*", clean[m.end():])
+        for nb, na in ((2, 2), (1, 1), (0, 2), (2, 0), (3, 3), (4, 4), (0, 1), (1, 0)):
+            bw = before[-nb:] if nb else []
+            aw = after[:na]
+            if not bw and not aw:
+                continue
+            gap = r"\W+"  # spaces, bold marks, brackets, table pipes
+            prefix = gap.join(re.escape(w) for w in bw) + gap if bw else ""
+            suffix = gap + gap.join(re.escape(w) for w in aw) if aw else ""
+            pat = f"{prefix}{_CAPTURE}{suffix}"
+            try:
+                hit = re.search(pat, md, re.M)
+            except re.error:
+                continue
+            if hit and C.parse_number(hit.group(1)) == value and hit.group(1) == number:
+                return pat
+    return None
+
+
+def linked_paths(md: str) -> set[str]:
+    """Repo paths the README links to, including github.com/<owner>/<repo>/blob/<ref>/<path> links."""
+    out = set()
+    for url in re.findall(r"\]\(([^)\s#]+)", md):
+        m = re.match(r"https?://github\.com/[^/]+/[^/]+/(?:blob|tree)/[^/]+/(.+)", url)
+        if m:
+            out.add(m.group(1))
+        elif "://" not in url:
+            out.add(url.removeprefix("./"))
+    return out
+
+
+def citable_facts(repo: Path, mfiles: list[str], readme: str | None, readme_text: str,
+                  focus: tuple[str, ...] = ()) -> list[tuple[str, str, str, str]]:
+    """Verified rows, best first: --focus, README tables and bold, linked files, summaries, then the rest."""
+
+    def claim(path: str, locator: dict, value: Decimal) -> dict:
+        return {"id": "c00", "on_screen": "x", "value": value, "source": {"path": path, "locator": locator},
+                "match": {"kind": "exact"}}
+
+    def verified(path: str, locator: dict, value: Decimal) -> bool:
+        return V.check_claim(claim(path, locator, value), repo)["ok"]  # only rows verify_claims itself accepts
+
+    linked = linked_paths(readme_text)
+
+    def focused(path: str) -> bool:
+        return any(path == f or path.startswith(f.rstrip("/") + "/") for f in focus)
+
+    def file_tier(path: str) -> int:
+        if focused(path):
+            return 0
+        if path in linked or any(path.startswith(p.rstrip("/") + "/") for p in linked if p.endswith("/")):
+            return 2
+        return 3 if _PRIORITY_PATH.search(path) else 5
+
+    groups: list[tuple[int, str, list[tuple[str, str, str, str]]]] = []
+    for f in sorted(set(mfiles)):
+        if not f.endswith(".json"):
+            continue
+        doc = load_json_file(repo, f)
+        rows = [(f, "json-pointer", ptr, C.fmt_num(val)) for ptr, val in json_number_rows(doc)
+                if verified(f, {"kind": "json-pointer", "value": ptr}, val)] if doc is not None else []
+        groups.append((file_tier(f), f, rows))
     if readme:
-        for pat, val, _ctx in readme_regex_rows(readme_text):
-            cands.append({"path": readme, "kind": "regex", "loc": pat, "val": val,
-                          "claim": {"id": "c00", "on_screen": "x", "value": val,
-                                    "source": {"path": readme, "locator": {"kind": "regex", "value": pat}},
-                                    "match": {"kind": "exact"}}})
-    rows = []
-    for c in cands:
-        if V.check_claim(c["claim"], repo)["ok"]:  # only rows verify_claims itself accepts
-            rows.append((c["path"], c["kind"], c["loc"], C.fmt_num(c["val"])))
-        if len(rows) >= MAX_FACTS:
-            break
-    return rows
+        strong: list[tuple[str, str, str, str]] = []
+        prose: list[tuple[str, str, str, str]] = []
+        seen: set[str] = set()  # one row per README value keeps room for the data files
+        for rank, line, number in readme_numbers(readme_text):
+            if number in seen:
+                continue
+            bucket = strong if rank < 3 else prose
+            if len(strong) + len(prose) >= MAX_README_ROWS:
+                break
+            pat = readme_pattern(readme_text, line, number)
+            value = C.parse_number(number)
+            if pat is None or value is None:
+                continue
+            if verified(readme, {"kind": "regex", "value": pat}, value):
+                seen.add(number)
+                bucket.append((readme, "regex", pat, number))
+        groups.append((0 if focused(readme) else 1, readme, strong))
+        groups.append((4, readme, prose))
+    rows: list[tuple[str, str, str, str]] = []
+    for _tier, _path, group in sorted(groups, key=lambda g: (g[0], not _PRIORITY_PATH.search(g[1]), g[1])):  # final/ first within a tier
+        rows.extend(group)
+    return rows[:MAX_FACTS]
 
 
 def facts_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
@@ -347,6 +459,7 @@ def facts_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
         return ["(no numeric facts found; ask the user which numbers matter)"]
     out = ["| path | locator kind | locator | value |", "| --- | --- | --- | --- |"]
     for p, k, loc, v in rows:
+        loc = loc.replace("|", "\\|")
         out.append(f"| {p} | {k} | `{loc}` | {v} |")
     return out
 
@@ -354,7 +467,14 @@ def facts_table(rows: list[tuple[str, str, str, str]]) -> list[str]:
 # --------------------------------------------------------------------------- assembly
 
 
-def build_dossier(repo: str | Path, max_chars: int = 8000) -> str:
+def image_section(files: list[str]) -> list[str]:
+    images = [f for f in files if f.lower().endswith(IMAGE_SUFFIXES)]
+    shots = [f for f in images if re.search(r"screen|shot|demo", f, re.I)] or images
+    ordered = sorted(shots, key=lambda f: (not _PRIORITY_PATH.search(f), f))
+    return [f"- {f}" for f in ordered[:20]] or ["(none found)"]
+
+
+def build_dossier(repo: str | Path, max_chars: int = 8000, focus: tuple[str, ...] = ()) -> str:
     repo = Path(repo)
     files = walk_repo(repo)
     readme = find_readme(files)
@@ -362,14 +482,19 @@ def build_dossier(repo: str | Path, max_chars: int = 8000) -> str:
     pkg = load_json_file(repo, "package.json") if "package.json" in files else None
     home = pkg.get("homepage") if isinstance(pkg, dict) and isinstance(pkg.get("homepage"), str) else None
     mfiles = metrics_files(repo, files)
+    focus = tuple(f.replace("\\", "/").removeprefix("./") for f in focus)
+    extra = [f for f in files if any(f == x or f.startswith(x.rstrip("/") + "/") for x in focus)]
+    linked = linked_paths(readme_text)
+    extra += [f for f in files if f in linked and f.endswith(".json") and not f.endswith("package.json")]
     sections: dict[str, list[str]] = {
         "Project": project_section(repo, files, readme, readme_text),
         "README summary": readme_summary(readme_text),
         "Demo URL": [demo_url(readme_text, home)],
         "Metrics": metrics_section(repo, mfiles),
         "Decision records": decision_records(repo, files),
+        "Images": image_section(files),
     }
-    facts = citable_facts(repo, mfiles, readme, readme_text)
+    facts = citable_facts(repo, mfiles + extra, readme, readme_text, focus)
 
     def render(secs: dict[str, list[str]], fact_rows) -> str:
         parts = ["# Dossier", ""]
@@ -380,7 +505,7 @@ def build_dossier(repo: str | Path, max_chars: int = 8000) -> str:
 
     text = render(sections, facts)
     # trim lowest priority first; citable facts last
-    for title in ("Decision records", "Metrics", "README summary"):
+    for title in ("Decision records", "Metrics", "README summary", "Images"):
         while len(text) > max_chars and len(sections[title]) > 1:
             sections[title].pop()
             text = render(sections, facts)
@@ -401,6 +526,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo", default=".")
     ap.add_argument("--out", required=True)
     ap.add_argument("--max-chars", type=int, default=8000)
+    ap.add_argument("--focus", action="append", default=[], help="result file or folder to list first (repeatable)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     C.require_jsonschema()
@@ -412,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
         print("error: --max-chars must be at least 500", file=sys.stderr)
         return C.EXIT_USAGE
     try:
-        text = build_dossier(repo, args.max_chars)
+        text = build_dossier(repo, args.max_chars, tuple(args.focus))
         C.write_text_atomic(args.out, text)
     except OSError as e:
         print(f"error: {e}", file=sys.stderr)
