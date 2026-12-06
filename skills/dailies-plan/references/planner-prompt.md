@@ -41,7 +41,7 @@ STORYBOARD RULES
 - Screenshot props are {"src": "<path of a PNG, JPG or WebP in the repo>", "pan": "in"|"left"|"right"|"none",
   "fit": "contain"|"cover"}. Use only image paths listed in the dossier or given by the user. Numbers visible inside a
   screenshot are not claims, so never rely on them: show an important number in a StatCard.
-- capture scenes total at most 10% of runtime; ai scenes at most 20%, each at most 5 s. Prefer ai.engine "none" unless
+- capture scenes total at most 10% of runtime; ai scenes at most 20% (or the storyboard's ai_share_max, up to 40%, when the user asks for more generated shots), each at most 5 s. Prefer ai.engine "none" unless
   the user asked for AI shots; colab and flow shots need ai.model_credit.
 - vo: at most 12 words per scene. Voiceover mode defaults to "own"; with "tts" write vo the way it should be spoken.
   A line must be sayable within duration_s - 0.3 seconds (about 2.5 words per second).

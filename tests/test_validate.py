@@ -132,6 +132,38 @@ def test_rule4_ai_share_and_shot_length():
     assert "ai-share" in r
 
 
+def _more_ai(sb):
+    """Turn three more sample scenes into 4 s ai scenes: 16 s of ai in 60 s (27%)."""
+    for sid in ("s02", "s03", "s06"):
+        sc = scene(sb, sid)
+        sc["source"] = "ai"
+        sc.pop("component"), sc.pop("props"), sc.pop("vo", None)
+        sc["ai"] = {"engine": "none", "prompt": "x", "keyframe_from": None}
+        sc["duration_s"] = 4
+        sc["claims"] = []
+        sc["beat"] = "Mood"
+    scene(sb, "s07")["duration_s"] = 8
+    scene(sb, "s09")["duration_s"] = 20
+
+
+def test_rule4_ai_share_max_raises_the_cap_to_forty_percent():
+    sb, cl = fresh()
+    _more_ai(sb)
+    sb["ai_share_max"] = 0.4
+    r, res = rules(sb, cl)
+    assert "ai-share" not in r and "schema" not in r, res["errors"]
+    sb["ai_share_max"] = 0.25  # 27% is over a 25% cap
+    r, _ = rules(sb, cl)
+    assert "ai-share" in r
+
+
+def test_rule4_ai_share_max_cannot_pass_forty_percent():
+    sb, cl = fresh()
+    sb["ai_share_max"] = 0.5
+    r, _ = rules(sb, cl)
+    assert "schema" in r
+
+
 # ---------------------------------------------------------------- rule 5: transitions and references
 
 

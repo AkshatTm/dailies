@@ -9,6 +9,7 @@
     "version": { "const": "1" },
     "project": { "type": "string", "minLength": 1, "maxLength": 80 },
     "duration_s": { "type": "number", "minimum": 60, "maximum": 240 },
+    "ai_share_max": { "type": "number", "minimum": 0.2, "maximum": 0.4, "default": 0.2 },
     "fps": { "type": "integer", "minimum": 1, "default": 30 },
     "formats": {
       "type": "array", "minItems": 1, "uniqueItems": true,

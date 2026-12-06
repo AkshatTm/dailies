@@ -38,7 +38,7 @@ All scripts live in the plugin: `${CLAUDE_PLUGIN_ROOT}/scripts/`. They need Pyth
 - One number per claim; the claim's `on_screen` text holds its display number and no other number.
 - Spelled numbers count too ("thirty-eight", "one"). Words like "one" used loosely trip the lock; rephrase ("a single") or exempt with a written reason.
 - `StatCard` takes `claimId`, never a literal value.
-- AI shots (at most 20% of runtime, 5 s each) are mood only, carry an Illustration tag and need `ai.model_credit` for `colab` and `flow`.
+- AI shots (at most 20% of runtime, or `ai_share_max` up to 40% when the user asks; 5 s each) are mood only, carry an Illustration tag and need `ai.model_credit` for `colab` and `flow`.
 - The default voiceover is the user's own (`own`). Each `vo` line is at most 12 words.
 
 ## Failure codes you will see

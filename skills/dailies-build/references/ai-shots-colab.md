@@ -1,6 +1,6 @@
 # AI shots on Colab (untested until v0.2)
 
-For `ai.engine: colab`. AI shots are mood and context only (at most 5 s each, 20% of runtime), tagged "Illustration" and credited on the end card. Model names live here and in `scripts/rates.json`, never in schemas or components.
+For `ai.engine: colab`. AI shots are mood and context only (at most 5 s each, 20% of runtime unless the storyboard sets `ai_share_max`, up to 40%), tagged "Illustration" and credited on the end card. Model names live here and in `scripts/rates.json`, never in schemas or components.
 
 ## Session plan: one Colab session per video
 

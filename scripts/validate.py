@@ -297,10 +297,11 @@ def validate(sb: Any, cl: Any, repo: str | Path | None = None, sb_file: str = "s
         err(sb_file, "/scenes", "capture-share",
             f"capture scenes total {C.fmt_num(cap)} s, over 10% of {C.fmt_num(duration)} s",
             "shorten or remove capture scenes")
-    if ai > duration * Decimal("0.20"):
+    ai_max = C.to_decimal(sb.get("ai_share_max", 0.2))
+    if ai > duration * ai_max:
         err(sb_file, "/scenes", "ai-share",
-            f"ai scenes total {C.fmt_num(ai)} s, over 20% of {C.fmt_num(duration)} s",
-            "shorten or remove ai scenes")
+            f"ai scenes total {C.fmt_num(ai)} s, over {C.fmt_num(ai_max * 100)}% of {C.fmt_num(duration)} s",
+            "shorten or remove ai scenes, or raise ai_share_max (at most 0.4)")
     for i, s in enumerate(scenes):
         if s["source"] == "ai" and C.to_decimal(s["duration_s"]) > 5:
             err(sb_file, _scene_path(i, "duration_s"), "ai-shot-length",
