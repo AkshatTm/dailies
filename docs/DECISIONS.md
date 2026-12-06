@@ -52,3 +52,6 @@
 42. **`docs/REVIEW-v0.1.0.md` was not available**: findings were taken from PHASE2.md's own descriptions; R14 is unaddressed because it is not described there.
 43. **Storyboards may run up to 240 s** (was 180): a portfolio pitch that covers the product, the method and the results needs three to four minutes; the evidence rules are unchanged.
 44. **`ai_share_max` lets a storyboard give AI shots up to 40% of runtime** (default 20%): a portfolio video whose owner pays for GPU time may want more illustration; AI shots still carry no numbers and their narration stays number-locked.
+45. **`tts.py` writes WAVs with the standard library and does not need `soundfile`**: Kokoro only returns float samples, so the extra dependency bought nothing. Samples go to `media/vo-samples/`, never over a real file.
+46. **Kokoro has no Indian-English voice**: PHASE2 asked for one "if available"; the choice is between American (`a*`) and British (`b*`) voices, picked by listening (STOP 3).
+47. **Kokoro runs in a separate Python 3.12 environment** (`%LOCALAPPDATA%\dailies\tts-venv`): its PyTorch dependency has no wheel for the owner's Python 3.14, and the plugin folder and the repos stay free of it.

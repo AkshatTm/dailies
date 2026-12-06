@@ -14,7 +14,7 @@ In a final render, a `vo` line with no audio (when `voiceover.mode` is not `none
 ## Voiceover
 
 - **own** (default): the user records each scene's `vo` line. Each file must be shorter than the scene's `duration_s` minus 0.3 s.
-- **tts**: generate one WAV per scene from the exact `vo` text that passed the gate. Write `vo` the way it should be spoken. Changing a word means re-running the gate, then regenerating that line. A line that runs too long is fixed by cutting words, never by speeding up audio.
+- **tts**: `scripts/tts.py` writes one 24 kHz WAV per scene from the exact `vo` text that passed the gate (Kokoro-82M on the CPU; `pip install kokoro soundfile`, plus espeak-ng if the platform needs it). Pick a voice first: `tts.py --workdir .dailies/<slug> --sample s01 --voices af_heart,bf_emma,am_michael` writes `media/vo-samples/`; store the choice as `voiceover.voice`. `--scene s05` redoes one line. It lists any line longer than its scene minus 0.3 s and exits 1. Write `vo` the way it should be spoken. Changing a word means re-running the gate, then regenerating that line. A line that runs too long is fixed by cutting words, never by speeding up audio.
 - **none**: captions only.
 
 ## Music and effects (untested)
