@@ -55,3 +55,5 @@
 45. **`tts.py` writes WAVs with the standard library and does not need `soundfile`**: Kokoro only returns float samples, so the extra dependency bought nothing. Samples go to `media/vo-samples/`, never over a real file.
 46. **Kokoro has no Indian-English voice**: PHASE2 asked for one "if available"; the choice is between American (`a*`) and British (`b*`) voices, picked by listening (STOP 3).
 47. **Kokoro runs in a separate Python 3.12 environment** (`%LOCALAPPDATA%\dailies\tts-venv`): its PyTorch dependency has no wheel for the owner's Python 3.14, and the plugin folder and the repos stay free of it.
+48. **The Colab notebook installs the Chatterbox node and ACE-Step weights behind `AUDIO = True`** (on by default): narrator, music and shots share one session, so models download once. Node requirements install with a constraints file that keeps Colab's torch build.
+49. **The Vidura narrator is Chatterbox cloning a Kokoro `af_heart` reference**: the owner chose af_heart's character but found Kokoro too synthetic; a synthetic reference needs no one's consent.

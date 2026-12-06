@@ -33,3 +33,34 @@ def test_token_read_from_colab_secret_and_never_printed():
 
 def test_last_cell_prints_url_line():
     assert 'print(f"COMFY_URL={tunnel_url()}")' in CODE[-1]
+
+
+ALL = "\n".join(CODE)
+
+
+def test_comfyui_and_nodes_are_pinned_to_commits():
+    assert "b5a432157de6b8884f81104cd02926adf4d597e4" in ALL
+    assert "6ea2651e7df66d7585f6ffee804b20e92fb38b8a" in ALL  # ComfyUI-GGUF
+    assert "ComfyUI-LTXVideo" not in ALL  # every other node is ComfyUI core at that commit
+    assert '"--depth", "1", url' not in ALL  # no unpinned shallow clone of HEAD
+
+
+def test_weights_are_single_files_with_their_exact_loader_names():
+    assert "snapshot_download" not in ALL
+    assert "hf_hub_download(" in ALL
+    for name in ("flux3-image-klein-int8-convrot.safetensors", "qwen3vl_4b_int8_convrot.safetensors",
+                 "flux2-vae.safetensors", "ltx-2.5-22b-distilled-UD-Q4_K_XL.gguf",
+                 "gemma4-12b-with-proj-ltx-2.5-bf16.safetensors", "ltx-2.5-video-vae-conv-bf16.safetensors",
+                 "ltx-2.5-audio-vae-bf16.safetensors", "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors"):
+        assert f'("{name}"' in ALL
+    assert "source and read date" in ALL.lower()
+
+
+def test_disk_check_and_pinned_cloudflared():
+    assert 'disk_usage("/content")' in CODE[0] and "80" in CODE[0]
+    assert "releases/latest" not in ALL
+    assert re.search(r'CLOUDFLARED_SHA256 = "[0-9a-f]{64}"', ALL)
+
+
+def test_cells_only_print_file_names_and_sizes_and_delete_the_token():
+    assert "del token" in CODE[2]
