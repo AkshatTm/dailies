@@ -72,6 +72,6 @@ def test_open_weights_are_the_default_and_match_the_bundled_workflows():
     for wf in wf_dir.glob("*.api.json"):
         graph = json.loads(wf.read_text(encoding="utf-8"))
         for node in graph.values():
-            for key in ("unet_name", "clip_name", "vae_name"):
+            for key in ("unet_name", "clip_name", "vae_name", "lora_name"):
                 if key in node["inputs"]:
                     assert f'("{node["inputs"][key]}"' in CODE[2], (wf.name, node["inputs"][key])
