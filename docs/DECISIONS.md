@@ -50,3 +50,4 @@
 40. **Components read the scene length from `SceneFramesContext`**: `useVideoConfig()` reports the whole video inside a Sequence, so the v0.1.0 Flowchart zoom never ran.
 41. **The Flowchart fades the other nodes while it zooms**, so a box cut by the frame edge is not read as broken text.
 42. **`docs/REVIEW-v0.1.0.md` was not available**: findings were taken from PHASE2.md's own descriptions; R14 is unaddressed because it is not described there.
+43. **Storyboards may run up to 240 s** (was 180): a portfolio pitch that covers the product, the method and the results needs three to four minutes; the evidence rules are unchanged.

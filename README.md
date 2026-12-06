@@ -6,7 +6,7 @@ Turn a repo into a verified pitch video. Every on-screen number is checked again
 rendered yet, the Remotion kit has only been typechecked, and the Colab notebook has never been run.
 
 Dailies is a Claude Code plugin (three skills, six Python scripts, four JSON Schemas and a Remotion component kit) for
-making a 60 to 180 second pitch or demo video from a code repository. In filmmaking, dailies are the raw footage a
+making a 60 to 240 second pitch or demo video from a code repository. In filmmaking, dailies are the raw footage a
 director reviews before the final cut. Dailies plans, shows a rough cut (the animatic) and a fix list, and only then
 renders.
 

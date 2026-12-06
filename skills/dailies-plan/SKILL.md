@@ -1,6 +1,6 @@
 ---
 name: dailies-plan
-description: Plans a 60 to 180 second pitch or demo video for a code repository. Extracts a fact dossier and brand, produces a storyboard and claims file, and verifies every number against the repo. Use when the user asks to make a video of this project, plan a demo video, or storyboard a repo. Not for slide decks, tutorials or editing an existing video.
+description: Plans a 60 to 240 second pitch or demo video for a code repository. Extracts a fact dossier and brand, produces a storyboard and claims file, and verifies every number against the repo. Use when the user asks to make a video of this project, plan a demo video, or storyboard a repo. Not for slide decks, tutorials or editing an existing video.
 ---
 
 # dailies-plan

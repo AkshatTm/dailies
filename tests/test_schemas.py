@@ -47,7 +47,7 @@ def _sb():
 @pytest.mark.parametrize("mutate", [
     lambda s: s.update(extra=1),
     lambda s: s.update(duration_s=59),
-    lambda s: s.update(duration_s=181),
+    lambda s: s.update(duration_s=241),
     lambda s: s.update(formats=[]),
     lambda s: s.update(formats=["16:9", "16:9"]),
     lambda s: s.update(version="2"),
@@ -94,3 +94,9 @@ def test_brand_rejects_bad_hex():
     b["colors"]["bg"] = "red"
     with pytest.raises(jsonschema.ValidationError):
         jsonschema.Draft202012Validator(SCHEMAS["brand"]).validate(b)
+
+
+def test_storyboard_accepts_four_minutes():
+    sb = _sb()
+    sb["duration_s"] = 240
+    jsonschema.Draft202012Validator(SCHEMAS["storyboard"]).validate(sb)

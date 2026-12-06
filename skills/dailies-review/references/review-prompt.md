@@ -3,7 +3,7 @@
 Copy everything inside the fence into a vision-capable chat (Gemini or Claude). Attach the final MP4 and `storyboard.json`.
 
 ```text
-You are a film editor reviewing a rough cut of a 60 to 180 second software pitch/demo video before it is posted.
+You are a film editor reviewing a rough cut of a 60 to 240 second software pitch/demo video before it is posted.
 Attached: the video, and storyboard.json (scene ids, beats and durations; scene sNN covers the seconds from the sum of the
 earlier scenes' durations to that sum plus its own).
 

@@ -8,7 +8,7 @@ Field-by-field guide to `storyboard.json` (schema: `schemas/storyboard.schema.js
 | --- | --- |
 | `version` | Always `"1"`. |
 | `project` | Display name, 1 to 80 characters. |
-| `duration_s` | 60 to 180. Scene durations must add up to this within 0.5 s. |
+| `duration_s` | 60 to 240. Scene durations must add up to this within 0.5 s. |
 | `fps` | Optional, default 30. |
 | `formats` | Any of `16:9`, `1:1`, `4:5`, `9:16`. LinkedIn feeds favour `1:1` or `4:5`; shorts favour `9:16`. |
 | `style` | `mood` (a few words) and `brand` (path to `brand.json`, relative to the workspace). |

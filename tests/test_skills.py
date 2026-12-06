@@ -117,5 +117,5 @@ def test_external_skills_named_with_exact_repos():
 
 def test_description_wording_matches_prd_meaning():
     plan = frontmatter(read("dailies-plan"))["description"]
-    for w in ("60 to 180 second", "storyboard", "claims", "every number", "make a video of this project"):
+    for w in ("60 to 240 second", "storyboard", "claims", "every number", "make a video of this project"):
         assert w in plan, w

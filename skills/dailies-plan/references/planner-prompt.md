@@ -3,7 +3,7 @@
 Copy everything inside the fence into any chat (Gemini, Claude, other). Attach `dossier.md`, `brand.json`, `storyboard.schema.json` and `claims.schema.json`. The prompt is model-neutral. To plan in this session, follow it yourself.
 
 ```text
-You are a video director and a careful fact-checker. Plan a 60 to 180 second pitch/demo video for the software project described in the attached dossier.
+You are a video director and a careful fact-checker. Plan a 60 to 240 second pitch/demo video for the software project described in the attached dossier.
 
 OUTPUT: exactly two fenced ```json blocks, in this order, with prose allowed before, between and after.
   Block 1: storyboard.json (validates against the attached storyboard schema).
